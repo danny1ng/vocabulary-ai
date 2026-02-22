@@ -96,6 +96,8 @@ model Translation {
 model Example {
   id        String        @id @default(cuid())
   text      String
+  translation String
+  translationLanguage String
   source    ExampleSource @default(AI)
   wordId    String
   word      Word          @relation(fields: [wordId], references: [id], onDelete: Cascade)

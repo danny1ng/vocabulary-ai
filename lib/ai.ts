@@ -47,6 +47,77 @@ function generate(prompt: string): Promise<string> {
   return isDev ? generateWithOllama(prompt) : generateWithGemini(prompt)
 }
 
+export type ExamplePair = {
+  text: string
+  translation: string
+}
+
+function tryParseJsonArray(text: string): unknown[] | null {
+  try {
+    const parsed = JSON.parse(text)
+    return Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function extractJsonArray(text: string): unknown[] | null {
+  const direct = tryParseJsonArray(text)
+  if (direct) return direct
+
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
+  if (fenced?.[1]) return tryParseJsonArray(fenced[1])
+
+  const firstBracket = text.indexOf("[")
+  const lastBracket = text.lastIndexOf("]")
+  if (firstBracket >= 0 && lastBracket > firstBracket) {
+    return tryParseJsonArray(text.slice(firstBracket, lastBracket + 1))
+  }
+
+  return null
+}
+
+function normalizeExamplePairs(raw: unknown[], count: number): ExamplePair[] {
+  const pairs: ExamplePair[] = []
+
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue
+    const text = typeof (item as { text?: unknown }).text === "string"
+      ? (item as { text: string }).text.trim()
+      : ""
+    const translation = typeof (item as { translation?: unknown }).translation === "string"
+      ? (item as { translation: string }).translation.trim()
+      : ""
+
+    if (text && translation) {
+      pairs.push({ text, translation })
+    }
+    if (pairs.length === count) break
+  }
+
+  return pairs
+}
+
+export async function generateExamplePairs(
+  word: string,
+  language: string,
+  nativeLanguage: string,
+  count = 3
+): Promise<ExamplePair[]> {
+  const source = langName(language)
+  const target = langName(nativeLanguage)
+  const prompt = `Generate ${count} natural example sentences for the ${source} word "${word}".
+Write sentences in ${source} and provide translation in ${target}.
+Return ONLY a JSON array. Each item must be: {"text":"<${source} sentence>","translation":"<${target} translation>"}.
+No markdown, no explanations, no additional keys.`
+
+  const text = await generate(prompt)
+  const parsed = extractJsonArray(text)
+  if (!parsed) return []
+
+  return normalizeExamplePairs(parsed, count)
+}
+
 export async function generateExamples(
   word: string,
   language: string,

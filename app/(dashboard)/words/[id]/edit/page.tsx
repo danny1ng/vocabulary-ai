@@ -46,6 +46,8 @@ export default async function EditWordPage({ params }: Params) {
           })),
           examples: word.examples.map((e) => ({
             text: e.text,
+            translation: e.translation,
+            translationLanguage: e.translationLanguage,
             source: e.source as "USER" | "AI",
           })),
           groupIds: word.groups.map((g) => g.groupId),

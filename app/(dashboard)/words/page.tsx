@@ -5,26 +5,43 @@ import { Button } from "@/components/ui/button"
 import { WordList } from "@/components/words/WordList"
 import { Plus } from "lucide-react"
 
-export default async function WordsPage() {
+type SearchParams = Promise<{ groupId?: string }>
+
+export default async function WordsPage({ searchParams }: { searchParams: SearchParams }) {
   const session = await auth()
   const userId = session!.user!.id!
+  const { groupId } = await searchParams
 
-  const words = await prisma.word.findMany({
-    where: { userId },
-    include: {
-      translations: true,
-      groups: { include: { group: true } },
-      card: true,
-    },
-    orderBy: { createdAt: "desc" },
-  })
+  const [groups, words] = await Promise.all([
+    prisma.group.findMany({
+      where: { userId },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.word.findMany({
+      where: {
+        userId,
+        ...(groupId ? { groups: { some: { groupId } } } : {}),
+      },
+      include: {
+        translations: true,
+        groups: { include: { group: true } },
+        card: true,
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+  ])
+
+  const activeGroupName = groups.find((group) => group.id === groupId)?.name
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold">Слова</h2>
-          <p className="text-muted-foreground">{words.length} слов в словаре</p>
+          <p className="text-muted-foreground">
+            {words.length} слов{activeGroupName ? ` в группе «${activeGroupName}»` : " в словаре"}
+          </p>
         </div>
         <Button asChild>
           <Link href="/words/new">
@@ -32,6 +49,23 @@ export default async function WordsPage() {
           </Link>
         </Button>
       </div>
+      {groups.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant={groupId ? "outline" : "default"} size="sm">
+            <Link href="/words">Все группы</Link>
+          </Button>
+          {groups.map((group) => (
+            <Button
+              key={group.id}
+              asChild
+              variant={groupId === group.id ? "default" : "outline"}
+              size="sm"
+            >
+              <Link href={`/words?groupId=${group.id}`}>{group.name}</Link>
+            </Button>
+          ))}
+        </div>
+      )}
       <WordList words={words} />
     </div>
   )

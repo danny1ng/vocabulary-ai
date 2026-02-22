@@ -30,7 +30,12 @@ const LANGUAGES = [
 
 type Group = { id: string; name: string }
 type Translation = { text: string; targetLanguage: string }
-type Example = { text: string; source: "USER" | "AI" }
+type Example = {
+  text: string
+  translation: string
+  translationLanguage: string
+  source: "USER" | "AI"
+}
 
 interface WordFormProps {
   groups: Group[]
@@ -55,7 +60,9 @@ export function WordForm({ groups, initialData }: WordFormProps) {
     initialData?.translations?.[0]?.targetLanguage ?? defaultTargetLang
   )
   const [translation, setTranslation] = useState(initialData?.translations?.[0]?.text ?? "")
-  const [examples, setExamples] = useState<Example[]>(initialData?.examples ?? [])
+  const [examples, setExamples] = useState<Example[]>(
+    initialData?.examples ?? []
+  )
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(initialData?.groupIds ?? [])
   const [loading, setLoading] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
@@ -134,10 +141,18 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       const res = await fetch("/api/ai/examples", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ word, language }),
+        body: JSON.stringify({ word, language, nativeLanguage }),
       })
       const data = await res.json()
-      const aiExamples: Example[] = data.results.map((text: string) => ({ text, source: "AI" as const }))
+      if (!res.ok) throw new Error(data?.error ?? "ai examples failed")
+      const aiExamples: Example[] = (data.results ?? []).map(
+        (item: { text: string; translation: string; translationLanguage?: string }) => ({
+          text: item.text,
+          translation: item.translation,
+          translationLanguage: item.translationLanguage ?? nativeLanguage,
+          source: "AI" as const,
+        })
+      )
       setExamples((prev) => [...prev, ...aiExamples])
     } catch {
       toast.error("Ошибка генерации примеров")
@@ -159,7 +174,12 @@ export function WordForm({ groups, initialData }: WordFormProps) {
           ? [{ text: translation.trim(), targetLanguage: nativeLanguage }]
           : [],
         examples: examples
-          .map((e) => ({ text: e.text.trim(), source: e.source }))
+          .map((e) => ({
+            text: e.text.trim(),
+            translation: e.translation.trim() || e.text.trim(),
+            translationLanguage: e.translationLanguage || nativeLanguage,
+            source: e.source,
+          }))
           .filter((e) => e.text.length > 0),
         groupIds: selectedGroupIds,
       }
@@ -283,14 +303,26 @@ export function WordForm({ groups, initialData }: WordFormProps) {
         </div>
         {examples.map((ex, i) => (
           <div key={i} className="flex gap-2 items-start">
-            <Textarea
-              value={ex.text}
-              onChange={(e) =>
-                setExamples(examples.map((x, idx) => idx === i ? { ...x, text: e.target.value } : x))
-              }
-              rows={2}
-              className="flex-1 text-sm"
-            />
+            <div className="flex-1 space-y-2">
+              <Textarea
+                value={ex.text}
+                onChange={(e) =>
+                  setExamples(examples.map((x, idx) => idx === i ? { ...x, text: e.target.value } : x))
+                }
+                rows={2}
+                className="text-sm"
+                placeholder={`Пример на ${languageLabel.toLowerCase()}`}
+              />
+              <Textarea
+                value={ex.translation}
+                onChange={(e) =>
+                  setExamples(examples.map((x, idx) => idx === i ? { ...x, translation: e.target.value } : x))
+                }
+                rows={2}
+                className="text-sm"
+                placeholder={`Перевод на ${nativeLanguageLabel.toLowerCase()}`}
+              />
+            </div>
             <Button
               type="button"
               variant="ghost"
@@ -306,7 +338,17 @@ export function WordForm({ groups, initialData }: WordFormProps) {
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => setExamples([...examples, { text: "", source: "USER" }])}
+          onClick={() =>
+            setExamples([
+              ...examples,
+              {
+                text: "",
+                translation: "",
+                translationLanguage: nativeLanguage,
+                source: "USER",
+              },
+            ])
+          }
         >
           <Plus size={14} className="mr-1" /> Своё предложение
         </Button>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
-import { generateExamples, generateCollocations } from "@/lib/ai"
+import { generateExamplePairs, generateCollocations } from "@/lib/ai"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { internalServerError, tooManyRequests, unauthorized, badRequest } from "@/lib/api"
 import { logAiAudit } from "@/lib/audit"
@@ -25,17 +25,35 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { word, language, type = "examples" } = body
+    const { word, language, nativeLanguage, type = "examples" } = body
 
     if (!word || !language) {
       status = 400
       return badRequest("word and language are required")
     }
 
-    const results =
-      type === "collocations"
-        ? await generateCollocations(word, language)
-        : await generateExamples(word, language)
+    if (type === "examples") {
+      if (!nativeLanguage) {
+        status = 400
+        return badRequest("nativeLanguage is required for examples")
+      }
+
+      const pairs = await generateExamplePairs(word, language, nativeLanguage)
+      if (pairs.length === 0) {
+        status = 500
+        return internalServerError(new Error("empty examples payload"), "ai/examples:empty")
+      }
+
+      status = 200
+      return NextResponse.json({
+        results: pairs.map((pair) => ({
+          ...pair,
+          translationLanguage: nativeLanguage,
+        })),
+      })
+    }
+
+    const results = await generateCollocations(word, language)
 
     status = 200
     return NextResponse.json({ results })

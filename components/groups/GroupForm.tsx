@@ -34,13 +34,14 @@ export function GroupForm({ initialData, onSuccess }: GroupFormProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), description: description.trim() || null }),
       })
-      if (!res.ok) throw new Error()
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error || "Ошибка сохранения")
       toast.success(isEdit ? "Группа обновлена" : "Группа создана")
       onSuccess?.()
       router.push("/groups")
       router.refresh()
-    } catch {
-      toast.error("Ошибка сохранения")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Ошибка сохранения")
     } finally {
       setLoading(false)
     }

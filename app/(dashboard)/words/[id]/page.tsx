@@ -86,7 +86,10 @@ export default async function WordDetailPage({ params }: Params) {
           <CardContent className="space-y-3">
             {word.examples.map((ex) => (
               <div key={ex.id} className="flex items-start gap-2">
-                <p className="text-sm flex-1">{ex.text}</p>
+                <div className="flex-1 space-y-1">
+                  <p className="text-sm">{ex.text}</p>
+                  <p className="text-sm text-muted-foreground">{ex.translation}</p>
+                </div>
                 <Badge variant="outline" className="text-xs shrink-0">
                   {ex.source === "AI" ? "ИИ" : "Мой"}
                 </Badge>

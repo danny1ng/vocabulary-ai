@@ -4,6 +4,25 @@ import { prisma } from "@/lib/prisma"
 import { internalServerError, notFound, unauthorized } from "@/lib/api"
 
 type Params = { params: Promise<{ id: string }> }
+type ExampleInput = {
+  text?: string
+  translation?: string
+  translationLanguage?: string
+  source?: "USER" | "AI"
+}
+
+function normalizeExamples(examples: ExampleInput[] | undefined, nativeLanguage: string) {
+  return (examples ?? [])
+    .map((e) => {
+      const text = e.text?.trim() ?? ""
+      if (!text) return null
+      const translation = e.translation?.trim() || text
+      const translationLanguage = e.translationLanguage ?? nativeLanguage
+      const source = e.source === "USER" ? "USER" : "AI"
+      return { text, translation, translationLanguage, source }
+    })
+    .filter((e): e is { text: string; translation: string; translationLanguage: string; source: "USER" | "AI" } => Boolean(e))
+}
 
 export async function GET(_req: Request, { params }: Params) {
   try {
@@ -40,6 +59,9 @@ export async function PUT(request: Request, { params }: Params) {
     const existing = await prisma.word.findFirst({ where: { id, userId: session.user.id } })
     if (!existing) return notFound()
 
+    const nativeLanguage = translations?.[0]?.targetLanguage ?? existing.language
+    const normalizedExamples = normalizeExamples(examples, nativeLanguage)
+
     // Обновляем слово: удаляем старые переводы/группы и создаём новые
     const updated = await prisma.word.update({
       where: { id },
@@ -55,7 +77,7 @@ export async function PUT(request: Request, { params }: Params) {
         ...(examples && {
           examples: {
             deleteMany: {},
-            create: examples,
+            create: normalizedExamples,
           },
         }),
         ...(groupIds && {

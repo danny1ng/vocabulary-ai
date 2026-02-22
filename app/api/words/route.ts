@@ -3,6 +3,26 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { badRequest, internalServerError, unauthorized } from "@/lib/api"
 
+type ExampleInput = {
+  text?: string
+  translation?: string
+  translationLanguage?: string
+  source?: "USER" | "AI"
+}
+
+function normalizeExamples(examples: ExampleInput[] | undefined, nativeLanguage: string) {
+  return (examples ?? [])
+    .map((e) => {
+      const text = e.text?.trim() ?? ""
+      if (!text) return null
+      const translation = e.translation?.trim() || text
+      const translationLanguage = e.translationLanguage ?? nativeLanguage
+      const source = e.source === "USER" ? "USER" : "AI"
+      return { text, translation, translationLanguage, source }
+    })
+    .filter((e): e is { text: string; translation: string; translationLanguage: string; source: "USER" | "AI" } => Boolean(e))
+}
+
 export async function GET(request: Request) {
   try {
     const session = await auth()
@@ -45,6 +65,9 @@ export async function POST(request: Request) {
       return badRequest("word and language are required")
     }
 
+    const nativeLanguage = translations?.[0]?.targetLanguage
+    const normalizedExamples = normalizeExamples(examples, nativeLanguage ?? language)
+
     const created = await prisma.word.create({
       data: {
         word,
@@ -54,7 +77,7 @@ export async function POST(request: Request) {
           create: translations ?? [],
         },
         examples: {
-          create: examples ?? [],
+          create: normalizedExamples,
         },
         groups: {
           create: (groupIds ?? []).map((groupId: string) => ({ groupId })),
