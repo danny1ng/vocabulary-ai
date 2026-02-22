@@ -2,21 +2,14 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, FolderOpen, GraduationCap, LayoutDashboard } from "lucide-react"
 import { cn } from "@/lib/utils"
-
-const navItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/words", label: "Слова", icon: BookOpen },
-  { href: "/groups", label: "Группы", icon: FolderOpen },
-  { href: "/study", label: "Учить", icon: GraduationCap },
-]
+import { navItems } from "@/components/layout/nav-items"
 
 export function Sidebar() {
   const pathname = usePathname()
 
   return (
-    <aside className="w-60 border-r h-screen flex flex-col p-4 gap-1 shrink-0">
+    <aside className="hidden w-60 border-r h-svh flex-col p-4 gap-1 shrink-0 md:flex">
       <div className="mb-6 px-2">
         <h1 className="text-lg font-bold">Vocabulary AI</h1>
       </div>
