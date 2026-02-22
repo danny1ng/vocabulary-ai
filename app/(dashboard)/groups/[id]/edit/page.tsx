@@ -23,7 +23,7 @@ export default async function EditGroupPage({ params }: Params) {
         <h2 className="text-2xl font-bold">Редактировать группу</h2>
         <p className="text-muted-foreground">{group.name}</p>
       </div>
-      <GroupForm initialData={group} />
+      <GroupForm initialData={{ ...group, description: group.description ?? undefined }} />
     </div>
   )
 }

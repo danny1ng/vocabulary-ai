@@ -26,15 +26,20 @@ export default async function StudySessionPage({
     orderBy: { card: { nextReviewAt: "asc" } },
   })
 
-  if (cards.length === 0) redirect("/study")
+  // card всегда присутствует — фильтруем только для TypeScript
+  const cardsWithCard = cards.filter((w) => w.card !== null) as (typeof cards[number] & {
+    card: NonNullable<(typeof cards[number])["card"]>
+  })[]
+
+  if (cardsWithCard.length === 0) redirect("/study")
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Карточки</h2>
-        <p className="text-muted-foreground">{cards.length} слов для повторения</p>
+        <p className="text-muted-foreground">{cardsWithCard.length} слов для повторения</p>
       </div>
-      <StudySession cards={cards} />
+      <StudySession cards={cardsWithCard} />
     </div>
   )
 }

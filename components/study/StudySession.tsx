@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle, RefreshCw, Volume2, XCircle, Minus } from "lucide-react"
 
-type CardWord = {
+export type CardWord = {
   id: string
   word: string
   language: string
