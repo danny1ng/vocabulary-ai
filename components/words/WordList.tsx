@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -31,6 +31,10 @@ export function WordList({ words: initial }: { words: Word[] }) {
   const [search, setSearch] = useState("")
   const [words, setWords] = useState(initial)
   const router = useRouter()
+
+  useEffect(() => {
+    setWords(initial)
+  }, [initial])
 
   const filtered = words.filter((w) =>
     w.word.toLowerCase().includes(search.toLowerCase())
