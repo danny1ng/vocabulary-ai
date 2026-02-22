@@ -1,22 +1,53 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { generateExamples, generateCollocations } from "@/lib/ai"
+import { checkRateLimit } from "@/lib/rate-limit"
+import { internalServerError, tooManyRequests, unauthorized, badRequest } from "@/lib/api"
+import { logAiAudit } from "@/lib/audit"
 
 export async function POST(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const startedAt = Date.now()
+  let userId = "anonymous"
+  let status = 200
 
-  const body = await request.json()
-  const { word, language, type = "examples" } = body
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      status = 401
+      return unauthorized()
+    }
+    userId = session.user.id
 
-  if (!word || !language) {
-    return NextResponse.json({ error: "word and language are required" }, { status: 400 })
+    const rate = checkRateLimit(`ai:examples:${session.user.id}`, { limit: 30, windowMs: 60_000 })
+    if (!rate.allowed) {
+      status = 429
+      return tooManyRequests("Too many AI requests. Please try again later.", rate.retryAfterSeconds)
+    }
+
+    const body = await request.json()
+    const { word, language, type = "examples" } = body
+
+    if (!word || !language) {
+      status = 400
+      return badRequest("word and language are required")
+    }
+
+    const results =
+      type === "collocations"
+        ? await generateCollocations(word, language)
+        : await generateExamples(word, language)
+
+    status = 200
+    return NextResponse.json({ results })
+  } catch (error) {
+    status = 500
+    return internalServerError(error, "ai/examples")
+  } finally {
+    logAiAudit({
+      route: "ai/examples",
+      userId,
+      status,
+      durationMs: Date.now() - startedAt,
+    })
   }
-
-  const results =
-    type === "collocations"
-      ? await generateCollocations(word, language)
-      : await generateExamples(word, language)
-
-  return NextResponse.json({ results })
 }

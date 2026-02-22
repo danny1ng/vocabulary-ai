@@ -1,27 +1,32 @@
 import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
+import { badRequest, conflict, internalServerError } from "@/lib/api"
 
 export async function POST(req: Request) {
-  const { name, email, password } = await req.json()
+  try {
+    const { name, email, password } = await req.json()
 
-  if (!email || !password) {
-    return NextResponse.json({ error: "Email и пароль обязательны" }, { status: 400 })
+    if (!email || !password) {
+      return badRequest("Email и пароль обязательны")
+    }
+
+    if (password.length < 6) {
+      return badRequest("Пароль минимум 6 символов")
+    }
+
+    const existing = await prisma.user.findUnique({ where: { email } })
+    if (existing) {
+      return conflict("Пользователь с таким email уже существует")
+    }
+
+    const hashed = await bcrypt.hash(password, 10)
+    await prisma.user.create({
+      data: { name: name || null, email, password: hashed },
+    })
+
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    return internalServerError(error, "auth/register")
   }
-
-  if (password.length < 6) {
-    return NextResponse.json({ error: "Пароль минимум 6 символов" }, { status: 400 })
-  }
-
-  const existing = await prisma.user.findUnique({ where: { email } })
-  if (existing) {
-    return NextResponse.json({ error: "Пользователь с таким email уже существует" }, { status: 409 })
-  }
-
-  const hashed = await bcrypt.hash(password, 10)
-  await prisma.user.create({
-    data: { name: name || null, email, password: hashed },
-  })
-
-  return NextResponse.json({ ok: true })
 }
