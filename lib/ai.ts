@@ -3,6 +3,27 @@ import { Ollama } from "ollama"
 
 const isDev = process.env.NODE_ENV === "development"
 
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  ru: "Russian",
+  de: "German",
+  fr: "French",
+  es: "Spanish",
+  it: "Italian",
+  zh: "Chinese",
+  ja: "Japanese",
+  uk: "Ukrainian",
+  pl: "Polish",
+  pt: "Portuguese",
+  tr: "Turkish",
+  ko: "Korean",
+  ar: "Arabic",
+}
+
+function langName(code: string): string {
+  return LANGUAGE_NAMES[code] ?? code
+}
+
 async function generateWithOllama(prompt: string): Promise<string> {
   const ollama = new Ollama({ host: process.env.OLLAMA_BASE_URL || "http://localhost:11434" })
   const model = process.env.OLLAMA_MODEL || "llama3.2"
@@ -31,8 +52,9 @@ export async function generateExamples(
   language: string,
   count = 3
 ): Promise<string[]> {
-  const prompt = `Generate ${count} natural example sentences for the word "${word}" in ${language}.
-Return only the sentences, one per line, no numbering, no explanations.`
+  const lang = langName(language)
+  const prompt = `Generate ${count} natural example sentences for the ${lang} word "${word}". Write the sentences in ${lang}.
+Return only the sentences, one per line, no numbering, no explanations, no extra text.`
 
   const text = await generate(prompt)
   return text
@@ -46,8 +68,9 @@ export async function generateCollocations(
   word: string,
   language: string
 ): Promise<string[]> {
-  const prompt = `Generate 5 common collocations or phrases with the word "${word}" in ${language}.
-Return only the collocations, one per line, no numbering, no explanations.`
+  const lang = langName(language)
+  const prompt = `Generate 5 common collocations or phrases with the ${lang} word "${word}". Write the collocations in ${lang}.
+Return only the collocations, one per line, no numbering, no explanations, no extra text.`
 
   const text = await generate(prompt)
   return text
@@ -55,4 +78,23 @@ Return only the collocations, one per line, no numbering, no explanations.`
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 5)
+}
+
+export async function translateText(
+  text: string,
+  sourceLanguage: string,
+  targetLanguage: string
+): Promise<string> {
+  const source = langName(sourceLanguage)
+  const target = langName(targetLanguage)
+  const prompt = `Translate the following text from ${source} to ${target}: "${text}".
+Return only the translated text, no quotes, no explanations, no alternatives.`
+
+  const result = await generate(prompt)
+  const firstLine = result
+    .split("\n")
+    .map((line) => line.trim())
+    .find(Boolean)
+
+  return firstLine ?? ""
 }

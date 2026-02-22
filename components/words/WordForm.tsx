@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2, Plus, Sparkles, Trash2, X } from "lucide-react"
+import { Languages, Loader2, Plus, Sparkles, X } from "lucide-react"
 
 const LANGUAGES = [
   { code: "en", label: "Английский" },
@@ -51,32 +51,80 @@ export function WordForm({ groups, initialData }: WordFormProps) {
   const [word, setWord] = useState(initialData?.word ?? "")
   const [language, setLanguage] = useState(initialData?.language ?? "en")
   const defaultTargetLang = (initialData?.language ?? "en") === "ru" ? "en" : "ru"
-  const [translations, setTranslations] = useState<Translation[]>(
-    initialData?.translations ?? [{ text: "", targetLanguage: defaultTargetLang }]
+  const [nativeLanguage, setNativeLanguage] = useState(
+    initialData?.translations?.[0]?.targetLanguage ?? defaultTargetLang
   )
+  const [translation, setTranslation] = useState(initialData?.translations?.[0]?.text ?? "")
   const [examples, setExamples] = useState<Example[]>(initialData?.examples ?? [])
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(initialData?.groupIds ?? [])
   const [loading, setLoading] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
-
-  function addTranslation() {
-    // Default translation language: Russian if word is not Russian, otherwise English
-    const defaultTarget = language === "ru" ? "en" : "ru"
-    setTranslations([...translations, { text: "", targetLanguage: defaultTarget }])
-  }
-
-  function removeTranslation(i: number) {
-    setTranslations(translations.filter((_, idx) => idx !== i))
-  }
-
-  function updateTranslation(i: number, field: keyof Translation, value: string) {
-    setTranslations(translations.map((t, idx) => (idx === i ? { ...t, [field]: value } : t)))
-  }
+  const [translatingWord, setTranslatingWord] = useState(false)
+  const [translatingBack, setTranslatingBack] = useState(false)
 
   function toggleGroup(id: string) {
     setSelectedGroupIds((prev) =>
       prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]
     )
+  }
+
+  const languageLabel = LANGUAGES.find((l) => l.code === language)?.label ?? language
+  const nativeLanguageLabel = LANGUAGES.find((l) => l.code === nativeLanguage)?.label ?? nativeLanguage
+
+  async function translateWordToNative() {
+    if (!word.trim()) {
+      toast.error("Сначала введите слово")
+      return
+    }
+
+    setTranslatingWord(true)
+    try {
+      const res = await fetch("/api/ai/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: word,
+          sourceLanguage: language,
+          targetLanguage: nativeLanguage,
+        }),
+      })
+
+      if (!res.ok) throw new Error()
+      const data = await res.json()
+      setTranslation(data.translatedText ?? "")
+    } catch {
+      toast.error("Ошибка перевода")
+    } finally {
+      setTranslatingWord(false)
+    }
+  }
+
+  async function translateNativeToWord() {
+    if (!translation.trim()) {
+      toast.error("Сначала введите перевод")
+      return
+    }
+
+    setTranslatingBack(true)
+    try {
+      const res = await fetch("/api/ai/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: translation,
+          sourceLanguage: nativeLanguage,
+          targetLanguage: language,
+        }),
+      })
+
+      if (!res.ok) throw new Error()
+      const data = await res.json()
+      setWord(data.translatedText ?? "")
+    } catch {
+      toast.error("Ошибка перевода")
+    } finally {
+      setTranslatingBack(false)
+    }
   }
 
   async function generateAIExamples() {
@@ -107,7 +155,9 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       const payload = {
         word,
         language,
-        translations: translations.filter((t) => t.text),
+        translations: translation.trim()
+          ? [{ text: translation.trim(), targetLanguage: nativeLanguage }]
+          : [],
         examples: examples
           .map((e) => ({ text: e.text.trim(), source: e.source }))
           .filter((e) => e.text.length > 0),
@@ -135,69 +185,86 @@ export function WordForm({ groups, initialData }: WordFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-xl">
-      <div className="space-y-2">
-        <Label>Слово</Label>
-        <Input
-          value={word}
-          onChange={(e) => setWord(e.target.value)}
-          placeholder="Например: serendipity"
-          required
-        />
+    <form onSubmit={handleSubmit} className="space-y-6 max-w-4xl">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label>Изучаемый язык</Label>
+          <Select value={language} onValueChange={setLanguage}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGES.map((l) => (
+                <SelectItem key={l.code} value={l.code}>{l.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Родной язык</Label>
+          <Select value={nativeLanguage} onValueChange={setNativeLanguage}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGES.map((l) => (
+                <SelectItem key={l.code} value={l.code}>{l.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div className="space-y-2">
-        <Label>Язык слова</Label>
-        <Select value={language} onValueChange={setLanguage}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LANGUAGES.map((l) => (
-              <SelectItem key={l.code} value={l.code}>{l.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <Label>Переводы</Label>
-          <Button type="button" variant="ghost" size="sm" onClick={addTranslation}>
-            <Plus size={14} className="mr-1" /> Добавить
+        <Label>Слово на {languageLabel.toLowerCase()}</Label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            value={word}
+            onChange={(e) => setWord(e.target.value)}
+            placeholder="Введите слово"
+            required
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            className="sm:w-44"
+            onClick={translateWordToNative}
+            disabled={translatingWord}
+          >
+            {translatingWord ? (
+              <Loader2 size={14} className="animate-spin mr-2" />
+            ) : (
+              <Languages size={14} className="mr-2" />
+            )}
+            Перевести
           </Button>
         </div>
-        {translations.map((t, i) => (
-          <div key={i} className="flex gap-2">
-            <Select
-              value={t.targetLanguage}
-              onValueChange={(v) => updateTranslation(i, "targetLanguage", v)}
-            >
-              <SelectTrigger className="w-40 shrink-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LANGUAGES.map((l) => (
-                  <SelectItem key={l.code} value={l.code}>{l.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Input
-              value={t.text}
-              onChange={(e) => updateTranslation(i, "text", e.target.value)}
-              placeholder="Перевод"
-              className="flex-1"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => removeTranslation(i)}
-            >
-              <Trash2 size={14} />
-            </Button>
-          </div>
-        ))}
+      </div>
+
+      <div className="space-y-2">
+        <Label>Перевод на {nativeLanguageLabel.toLowerCase()}</Label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            value={translation}
+            onChange={(e) => setTranslation(e.target.value)}
+            placeholder="Введите перевод"
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            className="sm:w-44"
+            onClick={translateNativeToWord}
+            disabled={translatingBack}
+          >
+            {translatingBack ? (
+              <Loader2 size={14} className="animate-spin mr-2" />
+            ) : (
+              <Languages size={14} className="mr-2" />
+            )}
+            Перевести
+          </Button>
+        </div>
       </div>
 
       <div className="space-y-3">
