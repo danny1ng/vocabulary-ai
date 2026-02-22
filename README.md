@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vocabulary AI
 
-## Getting Started
+Персональный словарь с ИИ-помощником. Добавляйте слова, учите их через карточки с интервальным повторением, получайте примеры предложений от ИИ.
 
-First, run the development server:
+→ Подробная архитектура: [docs/2026-02-22-architecture.md](docs/2026-02-22-architecture.md)
+
+## Быстрый старт (локально)
+
+**Требования:** Node.js 22+, pnpm, Docker
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# 1. Клонировать и установить зависимости
+pnpm install
+
+# 2. Настроить переменные окружения
+cp .env.example .env
+# Заполнить AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET, GEMINI_API_KEY
+# DATABASE_URL и AUTH_SECRET уже заполнены для локальной разработки
+
+# 3. Запустить PostgreSQL в Docker
+docker compose up -d
+
+# 4. Применить миграции БД
+pnpm exec prisma migrate dev
+
+# 5. Запустить приложение
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Открыть: http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Настройка Google OAuth
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Перейти на [console.cloud.google.com](https://console.cloud.google.com/)
+2. APIs & Services → Credentials → Create OAuth 2.0 Client ID
+3. Authorized redirect URI: `http://localhost:3000/api/auth/callback/google`
+4. Скопировать Client ID и Secret в `.env`
 
-## Learn More
+## Настройка ИИ
 
-To learn more about Next.js, take a look at the following resources:
+**Разработка (бесплатно):** Установить [Ollama](https://ollama.com), запустить `ollama pull llama3.2`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Продакшн (бесплатно):** Получить ключ на [aistudio.google.com](https://aistudio.google.com/app/apikey), добавить в `GEMINI_API_KEY`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Браузерное расширение
 
-## Deploy on Vercel
+1. Открыть `chrome://extensions/`
+2. Включить "Developer mode"
+3. "Load unpacked" → выбрать папку `extension/`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Деплой (Vercel + Supabase)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+# 1. Создать проект на supabase.com, скопировать DATABASE_URL
+# 2. Добавить все env переменные в Vercel Dashboard
+vercel --prod
+```
+
+## Команды
+
+| Команда | Описание |
+|---|---|
+| `pnpm dev` | Запуск в режиме разработки |
+| `pnpm build` | Production сборка |
+| `pnpm exec prisma studio` | GUI для базы данных |
+| `pnpm exec prisma migrate dev` | Применить новые миграции |
+| `docker compose up -d` | Запустить PostgreSQL |
+| `docker compose down` | Остановить PostgreSQL |
