@@ -38,7 +38,7 @@ pnpm dev
 
 ## Настройка ИИ
 
-**Разработка (бесплатно):** Установить [Ollama](https://ollama.com), запустить `ollama pull llama3.2`
+**Разработка (бесплатно):** Установить [Ollama](https://ollama.com), запустить `ollama pull qwen3:8b`
 
 **Продакшн (бесплатно):** Получить ключ на [aistudio.google.com](https://aistudio.google.com/app/apikey), добавить в `GEMINI_API_KEY`
 
