@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Pencil, Volume2 } from "lucide-react"
+import { Pencil } from "lucide-react"
 import { WordTTS } from "@/components/words/WordTTS"
 
 type Params = { params: Promise<{ id: string }> }

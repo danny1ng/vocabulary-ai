@@ -4,6 +4,11 @@
 
 → Подробная архитектура: [docs/2026-02-22-architecture.md](docs/2026-02-22-architecture.md)
 
+## Статус
+
+- Реализованы: auth, слова (CRUD), группы (CRUD), SRS-сессия, AI-примеры, Chrome extension (MVP).
+- В работе: деплой и production-полировка.
+
 ## Быстрый старт (локально)
 
 **Требования:** Node.js 22+, pnpm, Docker

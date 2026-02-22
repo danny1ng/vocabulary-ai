@@ -13,12 +13,19 @@ import { Loader2, Plus, Sparkles, Trash2, X } from "lucide-react"
 
 const LANGUAGES = [
   { code: "en", label: "Английский" },
-  { code: "fr", label: "Французский" },
+  { code: "ru", label: "Русский" },
   { code: "de", label: "Немецкий" },
+  { code: "fr", label: "Французский" },
   { code: "es", label: "Испанский" },
   { code: "it", label: "Итальянский" },
   { code: "zh", label: "Китайский" },
   { code: "ja", label: "Японский" },
+  { code: "uk", label: "Украинский" },
+  { code: "pl", label: "Польский" },
+  { code: "pt", label: "Португальский" },
+  { code: "tr", label: "Турецкий" },
+  { code: "ko", label: "Корейский" },
+  { code: "ar", label: "Арабский" },
 ]
 
 type Group = { id: string; name: string }
@@ -43,8 +50,9 @@ export function WordForm({ groups, initialData }: WordFormProps) {
 
   const [word, setWord] = useState(initialData?.word ?? "")
   const [language, setLanguage] = useState(initialData?.language ?? "en")
+  const defaultTargetLang = (initialData?.language ?? "en") === "ru" ? "en" : "ru"
   const [translations, setTranslations] = useState<Translation[]>(
-    initialData?.translations ?? [{ text: "", targetLanguage: "ru" }]
+    initialData?.translations ?? [{ text: "", targetLanguage: defaultTargetLang }]
   )
   const [examples, setExamples] = useState<Example[]>(initialData?.examples ?? [])
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>(initialData?.groupIds ?? [])
@@ -52,7 +60,9 @@ export function WordForm({ groups, initialData }: WordFormProps) {
   const [aiLoading, setAiLoading] = useState(false)
 
   function addTranslation() {
-    setTranslations([...translations, { text: "", targetLanguage: "ru" }])
+    // Default translation language: Russian if word is not Russian, otherwise English
+    const defaultTarget = language === "ru" ? "en" : "ru"
+    setTranslations([...translations, { text: "", targetLanguage: defaultTarget }])
   }
 
   function removeTranslation(i: number) {
@@ -98,6 +108,9 @@ export function WordForm({ groups, initialData }: WordFormProps) {
         word,
         language,
         translations: translations.filter((t) => t.text),
+        examples: examples
+          .map((e) => ({ text: e.text.trim(), source: e.source }))
+          .filter((e) => e.text.length > 0),
         groupIds: selectedGroupIds,
       }
 
@@ -156,6 +169,19 @@ export function WordForm({ groups, initialData }: WordFormProps) {
         </div>
         {translations.map((t, i) => (
           <div key={i} className="flex gap-2">
+            <Select
+              value={t.targetLanguage}
+              onValueChange={(v) => updateTranslation(i, "targetLanguage", v)}
+            >
+              <SelectTrigger className="w-40 shrink-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LANGUAGES.map((l) => (
+                  <SelectItem key={l.code} value={l.code}>{l.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Input
               value={t.text}
               onChange={(e) => updateTranslation(i, "text", e.target.value)}

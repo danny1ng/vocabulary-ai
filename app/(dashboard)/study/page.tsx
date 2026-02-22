@@ -6,14 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { GraduationCap } from "lucide-react"
 
-export default async function StudyPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ groupId?: string }>
-}) {
+export default async function StudyPage() {
   const session = await auth()
   const userId = session!.user!.id!
-  const { groupId } = await searchParams
 
   const groups = await prisma.group.findMany({
     where: { userId },

@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
   const body = await request.json()
-  const { word, language, translations, groupIds } = body
+  const { word, language, translations, examples, groupIds } = body
 
   if (!word || !language) {
     return NextResponse.json({ error: "word and language are required" }, { status: 400 })
@@ -46,6 +46,9 @@ export async function POST(request: Request) {
       userId: session.user.id,
       translations: {
         create: translations ?? [],
+      },
+      examples: {
+        create: examples ?? [],
       },
       groups: {
         create: (groupIds ?? []).map((groupId: string) => ({ groupId })),

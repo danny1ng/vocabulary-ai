@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -19,7 +18,7 @@ export type CardWord = {
 
 export function StudySession({ cards }: { cards: CardWord[] }) {
   const router = useRouter()
-  const [queue, setQueue] = useState(cards)
+  const queue = cards
   const [current, setCurrent] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [done, setDone] = useState(false)
@@ -100,7 +99,9 @@ export function StudySession({ cards }: { cards: CardWord[] }) {
                 {card.translations.map((t) => t.text).join(", ")}
               </p>
               {card.examples[0] && (
-                <p className="text-sm text-muted-foreground italic">"{card.examples[0].text}"</p>
+                <p className="text-sm text-muted-foreground italic">
+                  &ldquo;{card.examples[0].text}&rdquo;
+                </p>
               )}
             </div>
           )}

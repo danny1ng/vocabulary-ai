@@ -29,7 +29,7 @@ export async function PUT(request: Request, { params }: Params) {
 
   const { id } = await params
   const body = await request.json()
-  const { word, language, translations, groupIds } = body
+  const { word, language, translations, examples, groupIds } = body
 
   const existing = await prisma.word.findFirst({ where: { id, userId: session.user.id } })
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 })
@@ -44,6 +44,12 @@ export async function PUT(request: Request, { params }: Params) {
         translations: {
           deleteMany: {},
           create: translations,
+        },
+      }),
+      ...(examples && {
+        examples: {
+          deleteMany: {},
+          create: examples,
         },
       }),
       ...(groupIds && {
