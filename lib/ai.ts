@@ -87,7 +87,13 @@ export async function translateText(
 ): Promise<string> {
   const source = langName(sourceLanguage)
   const target = langName(targetLanguage)
+  const germanNounRule =
+    targetLanguage === "de"
+      ? `If the translated text is a singular German noun, include the nominative definite article (der, die, or das) before the noun.`
+      : ""
+
   const prompt = `Translate the following text from ${source} to ${target}: "${text}".
+${germanNounRule}
 Return only the translated text, no quotes, no explanations, no alternatives.`
 
   const result = await generate(prompt)

@@ -57,9 +57,18 @@ pnpm dev
 
 ```bash
 # 1. Создать проект на supabase.com, скопировать DATABASE_URL
-# 2. Добавить все env переменные в Vercel Dashboard
+# 2. В Vercel -> Project Settings -> Environment Variables добавить:
+#    DATABASE_URL, AUTH_SECRET, AUTH_URL, AUTH_TRUST_HOST,
+#    GEMINI_API_KEY, NEXT_PUBLIC_AUTH_GOOGLE_ENABLED
+#    (и AUTH_GOOGLE_ID + AUTH_GOOGLE_SECRET, если нужен вход через Google)
+# 3. Build Command уже зафиксирован в vercel.json: pnpm build:vercel
+#    (скрипт применит prisma migrate deploy перед next build)
+# 4. AUTH_URL выставить в URL продакшн-сайта, например:
+#    AUTH_URL="https://vocabulary-ai.vercel.app"
 vercel --prod
 ```
+
+Если Google OAuth не нужен, установите `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED="false"` и не задавайте `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`.
 
 ## Команды
 
@@ -67,6 +76,9 @@ vercel --prod
 |---|---|
 | `pnpm dev` | Запуск в режиме разработки |
 | `pnpm build` | Production сборка |
+| `pnpm build:vercel` | Сборка для Vercel + `prisma migrate deploy` |
+| `pnpm db:migrate:deploy` | Применить миграции в production |
+| `pnpm db:generate` | Сгенерировать Prisma client |
 | `pnpm exec prisma studio` | GUI для базы данных |
 | `pnpm exec prisma migrate dev` | Применить новые миграции |
 | `docker compose up -d` | Запустить PostgreSQL |
