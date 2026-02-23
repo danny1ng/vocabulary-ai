@@ -2,7 +2,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai"
 import { Ollama } from "ollama"
 
 const isDev = process.env.NODE_ENV === "development"
-const GEMINI_MODELS = ["gemma-3-12b-it", "gemma-3-4b-it", "gemma-3-27b-it", "gemma-3-2b-it"] as const
+const GEMINI_MODELS = ["gemma-3-2b-it", "gemma-3-4b-it", "gemma-3-12b-it", "gemma-3-27b-it"] as const
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
