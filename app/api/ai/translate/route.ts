@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       text,
       sourceLanguage,
       targetLanguage,
-      3
+      6
     )
     status = 200
     return NextResponse.json({ translatedText, alternatives })

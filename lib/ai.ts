@@ -7,7 +7,7 @@ const DEFAULT_GEMINI_MODELS = [
   "gemma-3-4b-it",
   "gemma-3-12b-it",
   "gemma-3-27b-it",
-  "gemini-2.0-flash",
+  "gemini-2.5-flash",
 ] as const
 
 function resolveGeminiModels(): string[] {
@@ -294,10 +294,10 @@ export async function translateTextWithAlternatives(
   const prompt = `Translate the following text from ${source} to ${target}: "${text}".
 ${germanNounRule}
 Return ONLY a JSON object with this shape:
-{"translatedText":"<best translation>","alternatives":["<alternative 1>","<alternative 2>","<alternative 3>"]}.
+{"translatedText":"<best translation>","alternatives":["<alternative>"]}.
 Rules:
 - translatedText must be a single best translation.
-- alternatives must contain up to ${alternativesCount} distinct natural alternatives in ${target}.
+- alternatives must contain up to ${alternativesCount} distinct and context-appropriate natural alternatives in ${target}.
 - alternatives must not duplicate translatedText.
 - no markdown, no explanations, no additional keys.`
 
