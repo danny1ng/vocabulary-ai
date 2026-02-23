@@ -2,6 +2,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai"
 import { Ollama } from "ollama"
 
 const isDev = process.env.NODE_ENV === "development"
+const GEMINI_MODELS = ["gemma-3-12b-it", "gemma-3-4b-it", "gemma-3-27b-it", "gemma-3-2b-it"] as const
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
@@ -37,10 +38,41 @@ async function generateWithOllama(prompt: string): Promise<string> {
 }
 
 async function generateWithGemini(prompt: string): Promise<string> {
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!)
-  const model = genAI.getGenerativeModel({ model: "gemma-3-12b-it" })
-  const result = await model.generateContent(prompt)
-  return result.response.text()
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not set")
+
+  const genAI = new GoogleGenerativeAI(apiKey)
+  const failures: string[] = []
+
+  for (const modelName of GEMINI_MODELS) {
+    try {
+      const model = genAI.getGenerativeModel({ model: modelName })
+      const result = await model.generateContent(prompt)
+      return result.response.text()
+    } catch (error) {
+      const status = extractGeminiStatus(error)
+      failures.push(`${modelName}:${status ?? "unknown"}`)
+
+      if (status !== 400 && status !== 403 && status !== 429) {
+        throw error
+      }
+
+      console.warn(`[ai] gemini model fallback from ${modelName} (status=${status ?? "unknown"})`)
+    }
+  }
+
+  throw new Error(`All Gemini fallback models failed: ${failures.join(", ")}`)
+}
+
+function extractGeminiStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== "object") return undefined
+  const status = (error as { status?: unknown }).status
+  if (typeof status === "number") return status
+
+  const message = (error as { message?: unknown }).message
+  if (typeof message !== "string") return undefined
+  const match = message.match(/\[(\d{3})\s/)
+  return match ? Number(match[1]) : undefined
 }
 
 function generate(prompt: string): Promise<string> {
