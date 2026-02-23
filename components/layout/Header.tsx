@@ -2,6 +2,7 @@ import { auth, signOut } from "@/lib/auth"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { MobileMenu } from "@/components/layout/MobileMenu"
+import { ThemeToggle } from "@/components/theme/theme-toggle"
 
 export async function Header() {
   const session = await auth()
@@ -15,6 +16,7 @@ export async function Header() {
 
       {session?.user && (
         <div className="ml-auto flex items-center gap-2 md:gap-3">
+          <ThemeToggle />
           <Avatar className="h-8 w-8">
             <AvatarImage src={session.user.image ?? ""} />
             <AvatarFallback>{session.user.name?.[0] ?? "U"}</AvatarFallback>
