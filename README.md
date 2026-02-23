@@ -47,6 +47,18 @@ pnpm dev
 
 **Продакшн (бесплатно):** Получить ключ на [aistudio.google.com](https://aistudio.google.com/app/apikey), добавить в `GEMINI_API_KEY`
 
+Если в production недоступны дефолтные модели, зафиксируйте рабочую модель:
+
+```bash
+GEMINI_MODEL="gemini-2.0-flash"
+```
+
+Либо задайте свой список fallback-моделей:
+
+```bash
+GEMINI_MODELS="gemini-2.0-flash,gemini-1.5-flash,gemma-3-27b-it"
+```
+
 ## Браузерное расширение
 
 1. Открыть `chrome://extensions/`

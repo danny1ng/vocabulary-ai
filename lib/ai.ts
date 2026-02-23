@@ -2,7 +2,28 @@ import { GoogleGenerativeAI } from "@google/generative-ai"
 import { Ollama } from "ollama"
 
 const isDev = process.env.NODE_ENV === "development"
-const GEMINI_MODELS = ["gemma-3-2b-it", "gemma-3-4b-it", "gemma-3-12b-it", "gemma-3-27b-it"] as const
+
+const DEFAULT_GEMINI_MODELS = [
+  "gemma-3-4b-it",
+  "gemma-3-12b-it",
+  "gemma-3-27b-it",
+  "gemini-2.0-flash",
+] as const
+
+function resolveGeminiModels(): string[] {
+  const explicitSingle = process.env.GEMINI_MODEL?.trim()
+  if (explicitSingle) return [explicitSingle]
+
+  const explicitList = process.env.GEMINI_MODELS
+    ?.split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+  if (explicitList?.length) return explicitList
+
+  return [...DEFAULT_GEMINI_MODELS]
+}
+
+const GEMINI_MODELS = resolveGeminiModels()
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
@@ -53,7 +74,7 @@ async function generateWithGemini(prompt: string): Promise<string> {
       const status = extractGeminiStatus(error)
       failures.push(`${modelName}:${status ?? "unknown"}`)
 
-      if (status !== 400 && status !== 403 && status !== 429) {
+      if (!isGeminiModelFallbackStatus(status)) {
         throw error
       }
 
@@ -62,6 +83,10 @@ async function generateWithGemini(prompt: string): Promise<string> {
   }
 
   throw new Error(`All Gemini fallback models failed: ${failures.join(", ")}`)
+}
+
+function isGeminiModelFallbackStatus(status: number | undefined): boolean {
+  return status === 400 || status === 403 || status === 404 || status === 429
 }
 
 function extractGeminiStatus(error: unknown): number | undefined {
