@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -74,69 +73,91 @@ export function WordList({ words: initial }: { words: Word[] }) {
         <p className="text-muted-foreground text-center py-12">Слова не найдены</p>
       )}
 
-      <div className="grid gap-3">
-        {filtered.map((w) => (
-          <Card key={w.id} className="hover:shadow-sm transition-shadow">
-            <CardContent className="pt-4 flex items-start justify-between gap-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Link href={`/words/${w.id}`} className="font-semibold hover:underline text-lg">
+      <div className="rounded-md border">
+        <table className="w-full table-fixed text-sm">
+          <thead className="bg-muted/40">
+            <tr className="text-left">
+              <th className="px-3 py-2 font-medium w-[30%] sm:w-[23%]">Слово</th>
+              <th className="px-3 py-2 font-medium w-[46%] sm:w-[33%]">Перевод</th>
+              <th className="hidden sm:table-cell px-3 py-2 font-medium w-[10%]">Язык</th>
+              <th className="hidden sm:table-cell px-3 py-2 font-medium w-[14%]">Статус</th>
+              <th className="px-3 py-2 font-medium w-[14%] sm:w-[12%]">Группы</th>
+              <th className="px-3 py-2 font-medium w-[10%] sm:w-[8%] text-right"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((w) => (
+              <tr key={w.id} className="border-t align-top">
+                <td className="px-3 py-2 break-words whitespace-normal">
+                  <Link href={`/words/${w.id}`} className="font-semibold hover:underline">
                     {w.word}
                   </Link>
-                  <span className="text-xs text-muted-foreground uppercase">{w.language}</span>
-                  {w.card && (
+                </td>
+                <td className="px-3 py-2 text-muted-foreground break-words whitespace-normal">
+                  {w.translations.map((t) => t.text).join(", ") || "—"}
+                </td>
+                <td className="hidden sm:table-cell px-3 py-2 uppercase text-xs text-muted-foreground break-words whitespace-normal">
+                  {w.language}
+                </td>
+                <td className="hidden sm:table-cell px-3 py-2 break-words whitespace-normal">
+                  {w.card ? (
                     <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${STATUS_COLORS[w.card.status] ?? ""}`}>
                       {w.card.status}
                     </span>
+                  ) : (
+                    <span className="text-muted-foreground text-xs">—</span>
                   )}
-                </div>
-                <p className="text-muted-foreground text-sm mt-1">
-                  {w.translations.map((t) => t.text).join(", ")}
-                </p>
-                {w.groups.length > 0 && (
-                  <div className="flex gap-1 mt-2 flex-wrap">
-                    {w.groups.map(({ group }) => (
-                      <Badge key={group.id} variant="secondary" className="text-xs">
-                        {group.name}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => speak(w.word, w.language)}
-                  title="Произношение"
-                >
-                  <Volume2 size={16} />
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon">
-                      <MoreVertical size={16} />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild>
-                      <Link href={`/words/${w.id}/edit`}>
-                        <Pencil size={14} className="mr-2" /> Редактировать
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="text-destructive"
-                      onClick={() => deleteWord(w.id)}
+                </td>
+                <td className="px-3 py-2 break-words whitespace-normal">
+                  {w.groups.length > 0 ? (
+                    <div className="flex gap-1 flex-wrap">
+                      {w.groups.map(({ group }) => (
+                        <Badge key={group.id} variant="secondary" className="text-xs break-all">
+                          {group.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-muted-foreground text-xs">—</span>
+                  )}
+                </td>
+                <td className="px-2 py-2">
+                  <div className="flex items-center justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="hidden sm:inline-flex"
+                      onClick={() => speak(w.word, w.language)}
+                      title="Произношение"
                     >
-                      <Trash2 size={14} className="mr-2" /> Удалить
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+                      <Volume2 size={16} />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreVertical size={16} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link href={`/words/${w.id}/edit`}>
+                            <Pencil size={14} className="mr-2" /> Редактировать
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => deleteWord(w.id)}
+                        >
+                          <Trash2 size={14} className="mr-2" /> Удалить
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   )
