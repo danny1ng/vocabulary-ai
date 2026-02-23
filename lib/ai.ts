@@ -288,7 +288,11 @@ export async function translateTextWithAlternatives(
   const target = langName(targetLanguage)
   const germanNounRule =
     targetLanguage === "de"
-      ? `If the translated text is a singular German noun, include the nominative definite article (der, die, or das) before the noun.`
+      ? `German noun rule (MANDATORY):
+- If translatedText is a singular German noun, it MUST include the correct nominative definite article: der, die, or das.
+- The same applies to each alternative that is a singular German noun.
+- Never return a bare singular noun without article (use "der/die/das <noun>").
+- Example: "die Katze" (correct), "Katze" (incorrect).`
       : ""
 
   const prompt = `Translate the following text from ${source} to ${target}: "${text}".
