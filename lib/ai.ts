@@ -134,6 +134,35 @@ function extractJsonArray(text: string): unknown[] | null {
   return null
 }
 
+function tryParseJsonObject(text: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(text)
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
+    return parsed as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+function extractJsonObject(text: string): Record<string, unknown> | null {
+  const direct = tryParseJsonObject(text)
+  if (direct) return direct
+
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
+  if (fenced?.[1]) {
+    const parsed = tryParseJsonObject(fenced[1])
+    if (parsed) return parsed
+  }
+
+  const firstBrace = text.indexOf("{")
+  const lastBrace = text.lastIndexOf("}")
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    return tryParseJsonObject(text.slice(firstBrace, lastBrace + 1))
+  }
+
+  return null
+}
+
 function normalizeExamplePairs(raw: unknown[], count: number): ExamplePair[] {
   const pairs: ExamplePair[] = []
 
@@ -153,6 +182,38 @@ function normalizeExamplePairs(raw: unknown[], count: number): ExamplePair[] {
   }
 
   return pairs
+}
+
+export type TranslationResult = {
+  translatedText: string
+  alternatives: string[]
+}
+
+function normalizeTranslationResult(
+  raw: Record<string, unknown>,
+  maxAlternatives: number
+): TranslationResult | null {
+  const translatedText =
+    typeof raw.translatedText === "string" ? raw.translatedText.trim() : ""
+
+  if (!translatedText) return null
+
+  const rawAlternatives = Array.isArray(raw.alternatives) ? raw.alternatives : []
+  const seen = new Set<string>([translatedText.toLowerCase()])
+  const alternatives: string[] = []
+
+  for (const item of rawAlternatives) {
+    if (typeof item !== "string") continue
+    const normalized = item.trim()
+    if (!normalized) continue
+    const key = normalized.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    alternatives.push(normalized)
+    if (alternatives.length >= maxAlternatives) break
+  }
+
+  return { translatedText, alternatives }
 }
 
 export async function generateExamplePairs(
@@ -213,6 +274,16 @@ export async function translateText(
   sourceLanguage: string,
   targetLanguage: string
 ): Promise<string> {
+  const result = await translateTextWithAlternatives(text, sourceLanguage, targetLanguage)
+  return result.translatedText
+}
+
+export async function translateTextWithAlternatives(
+  text: string,
+  sourceLanguage: string,
+  targetLanguage: string,
+  alternativesCount = 3
+): Promise<TranslationResult> {
   const source = langName(sourceLanguage)
   const target = langName(targetLanguage)
   const germanNounRule =
@@ -222,13 +293,28 @@ export async function translateText(
 
   const prompt = `Translate the following text from ${source} to ${target}: "${text}".
 ${germanNounRule}
-Return only the translated text, no quotes, no explanations, no alternatives.`
+Return ONLY a JSON object with this shape:
+{"translatedText":"<best translation>","alternatives":["<alternative 1>","<alternative 2>","<alternative 3>"]}.
+Rules:
+- translatedText must be a single best translation.
+- alternatives must contain up to ${alternativesCount} distinct natural alternatives in ${target}.
+- alternatives must not duplicate translatedText.
+- no markdown, no explanations, no additional keys.`
 
   const result = await generate(prompt)
-  const firstLine = result
+  const parsed = extractJsonObject(result)
+  if (parsed) {
+    const normalized = normalizeTranslationResult(parsed, alternativesCount)
+    if (normalized) return normalized
+  }
+
+  const translatedText = result
     .split("\n")
     .map((line) => line.trim())
     .find(Boolean)
 
-  return firstLine ?? ""
+  return {
+    translatedText: translatedText ?? "",
+    alternatives: [],
+  }
 }

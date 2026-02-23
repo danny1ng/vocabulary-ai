@@ -64,6 +64,8 @@ export function WordForm({ groups, initialData }: WordFormProps) {
     initialData?.translations?.[0]?.targetLanguage ?? defaultTargetLang
   )
   const [translation, setTranslation] = useState(initialData?.translations?.[0]?.text ?? "")
+  const [wordAlternatives, setWordAlternatives] = useState<string[]>([])
+  const [translationAlternatives, setTranslationAlternatives] = useState<string[]>([])
   const [examples, setExamples] = useState<Example[]>(
     initialData?.examples ?? []
   )
@@ -101,6 +103,11 @@ export function WordForm({ groups, initialData }: WordFormProps) {
     window.localStorage.setItem(NATIVE_LANGUAGE_KEY, nativeLanguage)
   }, [isEdit, nativeLanguage, storageReady])
 
+  useEffect(() => {
+    setWordAlternatives([])
+    setTranslationAlternatives([])
+  }, [language, nativeLanguage])
+
   function toggleGroup(id: string) {
     setSelectedGroupIds((prev) =>
       prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]
@@ -131,7 +138,16 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       if (!res.ok) throw new Error()
       const data = await res.json()
       setTranslation(data.translatedText ?? "")
+      setTranslationAlternatives(
+        Array.isArray(data.alternatives)
+          ? data.alternatives
+              .filter((item: unknown): item is string => typeof item === "string")
+              .map((item) => item.trim())
+              .filter(Boolean)
+          : []
+      )
     } catch {
+      setTranslationAlternatives([])
       toast.error("Ошибка перевода")
     } finally {
       setTranslatingWord(false)
@@ -159,7 +175,16 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       if (!res.ok) throw new Error()
       const data = await res.json()
       setWord(data.translatedText ?? "")
+      setWordAlternatives(
+        Array.isArray(data.alternatives)
+          ? data.alternatives
+              .filter((item: unknown): item is string => typeof item === "string")
+              .map((item) => item.trim())
+              .filter(Boolean)
+          : []
+      )
     } catch {
+      setWordAlternatives([])
       toast.error("Ошибка перевода")
     } finally {
       setTranslatingBack(false)
@@ -304,6 +329,20 @@ export function WordForm({ groups, initialData }: WordFormProps) {
             Перевести
           </Button>
         </div>
+        {wordAlternatives.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {wordAlternatives.map((option, index) => (
+              <Badge
+                key={`${option}-${index}`}
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => setWord(option)}
+              >
+                {option}
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -329,6 +368,20 @@ export function WordForm({ groups, initialData }: WordFormProps) {
             Перевести
           </Button>
         </div>
+        {translationAlternatives.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {translationAlternatives.map((option, index) => (
+              <Badge
+                key={`${option}-${index}`}
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => setTranslation(option)}
+              >
+                {option}
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="space-y-3">

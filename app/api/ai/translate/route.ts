@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
-import { translateText } from "@/lib/ai"
+import { translateTextWithAlternatives } from "@/lib/ai"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { badRequest, internalServerError, tooManyRequests, unauthorized } from "@/lib/api"
 import { logAiAudit } from "@/lib/audit"
@@ -32,9 +32,14 @@ export async function POST(request: Request) {
       return badRequest("text, sourceLanguage and targetLanguage are required")
     }
 
-    const translatedText = await translateText(text, sourceLanguage, targetLanguage)
+    const { translatedText, alternatives } = await translateTextWithAlternatives(
+      text,
+      sourceLanguage,
+      targetLanguage,
+      3
+    )
     status = 200
-    return NextResponse.json({ translatedText })
+    return NextResponse.json({ translatedText, alternatives })
   } catch (error) {
     status = 500
     return internalServerError(error, "ai/translate")
