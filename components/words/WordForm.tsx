@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -27,6 +27,10 @@ const LANGUAGES = [
   { code: "ko", label: "Корейский" },
   { code: "ar", label: "Арабский" },
 ]
+const LANGUAGE_CODE_SET = new Set(LANGUAGES.map((l) => l.code))
+
+const STUDY_LANGUAGE_KEY = "vocab.preferredStudyLanguage"
+const NATIVE_LANGUAGE_KEY = "vocab.preferredNativeLanguage"
 
 type Group = { id: string; name: string }
 type Translation = { text: string; targetLanguage: string }
@@ -68,6 +72,34 @@ export function WordForm({ groups, initialData }: WordFormProps) {
   const [aiLoading, setAiLoading] = useState(false)
   const [translatingWord, setTranslatingWord] = useState(false)
   const [translatingBack, setTranslatingBack] = useState(false)
+  const [storageReady, setStorageReady] = useState(isEdit)
+
+  useEffect(() => {
+    if (isEdit || typeof window === "undefined") return
+
+    const storedStudyLanguage = window.localStorage.getItem(STUDY_LANGUAGE_KEY)
+    const storedNativeLanguage = window.localStorage.getItem(NATIVE_LANGUAGE_KEY)
+
+    if (storedStudyLanguage && LANGUAGE_CODE_SET.has(storedStudyLanguage)) {
+      setLanguage(storedStudyLanguage)
+    }
+    if (storedNativeLanguage && LANGUAGE_CODE_SET.has(storedNativeLanguage)) {
+      setNativeLanguage(storedNativeLanguage)
+    }
+    setStorageReady(true)
+  }, [isEdit])
+
+  useEffect(() => {
+    if (isEdit || !storageReady || typeof window === "undefined") return
+    if (!LANGUAGE_CODE_SET.has(language)) return
+    window.localStorage.setItem(STUDY_LANGUAGE_KEY, language)
+  }, [isEdit, language, storageReady])
+
+  useEffect(() => {
+    if (isEdit || !storageReady || typeof window === "undefined") return
+    if (!LANGUAGE_CODE_SET.has(nativeLanguage)) return
+    window.localStorage.setItem(NATIVE_LANGUAGE_KEY, nativeLanguage)
+  }, [isEdit, nativeLanguage, storageReady])
 
   function toggleGroup(id: string) {
     setSelectedGroupIds((prev) =>
@@ -209,7 +241,13 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label>Изучаемый язык</Label>
-          <Select value={language} onValueChange={setLanguage}>
+          <Select
+            value={language}
+            onValueChange={(value) => {
+              if (!LANGUAGE_CODE_SET.has(value)) return
+              setLanguage(value)
+            }}
+          >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -223,7 +261,13 @@ export function WordForm({ groups, initialData }: WordFormProps) {
 
         <div className="space-y-2">
           <Label>Родной язык</Label>
-          <Select value={nativeLanguage} onValueChange={setNativeLanguage}>
+          <Select
+            value={nativeLanguage}
+            onValueChange={(value) => {
+              if (!LANGUAGE_CODE_SET.has(value)) return
+              setNativeLanguage(value)
+            }}
+          >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
