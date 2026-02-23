@@ -40,6 +40,10 @@ type Example = {
   translationLanguage: string
   source: "USER" | "AI"
 }
+type TranslateApiResponse = {
+  translatedText?: string
+  alternatives?: unknown
+}
 
 interface WordFormProps {
   groups: Group[]
@@ -136,13 +140,13 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       })
 
       if (!res.ok) throw new Error()
-      const data = await res.json()
+      const data: TranslateApiResponse = await res.json()
       setTranslation(data.translatedText ?? "")
       setTranslationAlternatives(
         Array.isArray(data.alternatives)
           ? data.alternatives
               .filter((item: unknown): item is string => typeof item === "string")
-              .map((item) => item.trim())
+              .map((item: string) => item.trim())
               .filter(Boolean)
           : []
       )
@@ -173,13 +177,13 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       })
 
       if (!res.ok) throw new Error()
-      const data = await res.json()
+      const data: TranslateApiResponse = await res.json()
       setWord(data.translatedText ?? "")
       setWordAlternatives(
         Array.isArray(data.alternatives)
           ? data.alternatives
               .filter((item: unknown): item is string => typeof item === "string")
-              .map((item) => item.trim())
+              .map((item: string) => item.trim())
               .filter(Boolean)
           : []
       )
