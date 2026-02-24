@@ -2,15 +2,17 @@ import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { StudySession } from "@/components/study/StudySession"
+import { parseStudyMode } from "@/lib/study-mode"
 
 export default async function StudySessionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ groupId?: string }>
+  searchParams: Promise<{ groupId?: string; mode?: string }>
 }) {
   const session = await auth()
   const userId = session!.user!.id!
-  const { groupId } = await searchParams
+  const { groupId, mode } = await searchParams
+  const studyMode = parseStudyMode(mode)
 
   const cards = await prisma.word.findMany({
     where: {
@@ -39,7 +41,7 @@ export default async function StudySessionPage({
         <h2 className="text-2xl font-bold">Карточки</h2>
         <p className="text-muted-foreground">{cardsWithCard.length} слов для повторения</p>
       </div>
-      <StudySession cards={cardsWithCard} />
+      <StudySession cards={cardsWithCard} mode={studyMode} />
     </div>
   )
 }

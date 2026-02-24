@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle, RefreshCw, Volume2, XCircle, Minus } from "lucide-react"
+import type { StudyMode } from "@/lib/study-mode"
 
 export type CardWord = {
   id: string
@@ -16,41 +17,83 @@ export type CardWord = {
   card: { id: string; status: string }
 }
 
-export function StudySession({ cards }: { cards: CardWord[] }) {
+type QueueDirection = "forward" | "reverse"
+
+type QueueItem = {
+  card: CardWord
+  direction: QueueDirection
+}
+
+const MODE_BADGES: Record<StudyMode, string> = {
+  forward: "Изучаемый -> Родной",
+  reverse: "Родной -> Изучаемый",
+  mixed: "Смешанный",
+}
+
+function buildInitialQueue(cards: CardWord[], mode: StudyMode): QueueItem[] {
+  if (mode === "forward") {
+    return cards.map((card) => ({ card, direction: "forward" }))
+  }
+
+  if (mode === "reverse") {
+    return cards
+      .filter((card) => card.translations.length > 0)
+      .map((card) => ({ card, direction: "reverse" }))
+  }
+
+  return cards.map((card) => {
+    const canUseReverse = card.translations.length > 0
+    const direction: QueueDirection =
+      canUseReverse && Math.random() >= 0.5 ? "reverse" : "forward"
+    return { card, direction }
+  })
+}
+
+export function StudySession({
+  cards,
+  mode = "forward",
+}: {
+  cards: CardWord[]
+  mode?: StudyMode
+}) {
   const router = useRouter()
-  const queue = cards
-  const [current, setCurrent] = useState(0)
+  const [queue, setQueue] = useState<QueueItem[]>(() => buildInitialQueue(cards, mode))
+  const [initialTotal] = useState(() => buildInitialQueue(cards, mode).length)
+  const [completed, setCompleted] = useState(0)
   const [flipped, setFlipped] = useState(false)
-  const [done, setDone] = useState(false)
   const [stats, setStats] = useState({ know: 0, hard: 0, again: 0 })
 
-  const card = queue[current]
+  const currentItem = queue[0]
+  const card = currentItem?.card
 
   function speak() {
+    if (!card) return
     const utter = new SpeechSynthesisUtterance(card.word)
     utter.lang = card.language
     speechSynthesis.speak(utter)
   }
 
   async function answer(result: "know" | "hard" | "again") {
+    if (!currentItem) return
+
     setStats((s) => ({ ...s, [result]: s[result] + 1 }))
 
     await fetch("/api/cards/review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ wordId: card.id, result }),
+      body: JSON.stringify({ wordId: currentItem.card.id, result }),
     })
 
-    const next = current + 1
-    if (next >= queue.length) {
-      setDone(true)
-    } else {
-      setCurrent(next)
-      setFlipped(false)
-    }
+    setQueue((prev) => {
+      const [head, ...rest] = prev
+      if (!head) return prev
+      return result === "again" ? [...rest, head] : rest
+    })
+    setCompleted((value) => value + 1)
+    setFlipped(false)
   }
 
-  if (done) {
+  if (!currentItem) {
     return (
       <div className="flex flex-col items-center gap-6 py-12">
         <h3 className="text-2xl font-bold">Сессия завершена!</h3>
@@ -69,11 +112,21 @@ export function StudySession({ cards }: { cards: CardWord[] }) {
     )
   }
 
+  const modeBadge = MODE_BADGES[mode]
+  const isReverse = currentItem.direction === "reverse"
+  const frontText = isReverse ? card.translations.map((t) => t.text).join(", ") : card.word
+  const backText = isReverse ? card.word : card.translations.map((t) => t.text).join(", ")
+  const progressTotal = initialTotal > 0 ? initialTotal : queue.length
+  const progressCurrent = Math.min(completed + 1, progressTotal)
+
   return (
     <div className="max-w-lg mx-auto space-y-6">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>{current + 1} / {queue.length}</span>
-        <Badge variant="outline">{card.language.toUpperCase()}</Badge>
+        <span>{progressCurrent} / {progressTotal}</span>
+        <div className="flex gap-2">
+          <Badge variant="outline">{modeBadge}</Badge>
+          <Badge variant="outline">{card.language.toUpperCase()}</Badge>
+        </div>
       </div>
 
       {/* Карточка */}
@@ -83,7 +136,7 @@ export function StudySession({ cards }: { cards: CardWord[] }) {
       >
         <CardContent className="pt-6 text-center space-y-4">
           <div className="flex items-center justify-center gap-3">
-            <p className="text-3xl font-bold">{card.word}</p>
+            <p className="text-3xl font-bold">{frontText || "—"}</p>
             <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); speak() }}>
               <Volume2 size={18} />
             </Button>
@@ -96,7 +149,7 @@ export function StudySession({ cards }: { cards: CardWord[] }) {
           {flipped && (
             <div className="space-y-3 border-t pt-4">
               <p className="text-xl text-primary font-medium">
-                {card.translations.map((t) => t.text).join(", ")}
+                {backText || "—"}
               </p>
               {card.examples[0] && (
                 <p className="text-sm text-muted-foreground italic">
