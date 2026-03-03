@@ -81,7 +81,11 @@ export function StudySession({
     await fetch("/api/cards/review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ wordId: currentItem.card.id, result }),
+      body: JSON.stringify({
+        wordId: currentItem.card.id,
+        result,
+        direction: currentItem.direction,
+      }),
     })
 
     setQueue((prev) => {

@@ -123,6 +123,8 @@ model Card {
   wordId       String     @unique
   word         Word       @relation(fields: [wordId], references: [id], onDelete: Cascade)
   status       CardStatus @default(NEW)
+  forwardStatus CardStatus @default(NEW)
+  reverseStatus CardStatus @default(NEW)
   interval     Int        @default(1)
   ease         Float      @default(2.5)
   nextReviewAt DateTime   @default(now())
