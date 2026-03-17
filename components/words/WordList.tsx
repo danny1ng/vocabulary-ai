@@ -35,9 +35,17 @@ export function WordList({ words: initial }: { words: Word[] }) {
     setWords(initial)
   }, [initial])
 
-  const filtered = words.filter((w) =>
-    w.word.toLowerCase().includes(search.toLowerCase())
-  )
+  const normalizedSearch = search.toLowerCase().trim()
+  const filtered = words.filter((w) => {
+    if (!normalizedSearch) return true
+
+    const matchesWord = w.word.toLowerCase().includes(normalizedSearch)
+    const matchesTranslation = w.translations.some((t) =>
+      t.text.toLowerCase().includes(normalizedSearch)
+    )
+
+    return matchesWord || matchesTranslation
+  })
 
   function speak(word: string, lang: string) {
     const utter = new SpeechSynthesisUtterance(word)

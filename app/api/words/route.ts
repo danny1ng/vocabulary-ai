@@ -36,7 +36,12 @@ export async function GET(request: Request) {
       where: {
         userId: session.user.id,
         ...(groupId && { groups: { some: { groupId } } }),
-        ...(search && { word: { contains: search, mode: "insensitive" } }),
+        ...(search && {
+          OR: [
+            { word: { contains: search, mode: "insensitive" } },
+            { translations: { some: { text: { contains: search, mode: "insensitive" } } } },
+          ],
+        }),
       },
       include: {
         translations: true,
