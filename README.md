@@ -1,97 +1,129 @@
 # Vocabulary AI
 
-Персональный словарь с ИИ-помощником. Добавляйте слова, учите их через карточки с интервальным повторением, получайте примеры предложений от ИИ.
+A personal vocabulary trainer with an AI assistant. Save words, get translations and example sentences from an LLM, and review them with spaced-repetition flashcards.
 
-→ Подробная архитектура: [docs/2026-02-22-architecture.md](docs/2026-02-22-architecture.md)
+## Features
 
-## Статус
+- **Vocabulary**: words with translations, example sentences, groups, search and text-to-speech, in 14 languages
+- **AI assistant**: translation in both directions with alternatives, plus generated example sentences
+- **Flashcards**: spaced repetition in target → native, native → target or mixed mode
+- **Authentication**: email and password, optional Google sign-in, and a one-click demo account
+- **Browser extension**: select a word on any page and save it to your vocabulary
+- **Responsive UI**: mobile navigation and a dark theme
 
-- Реализованы: auth, слова (CRUD), группы (CRUD), SRS-сессия, AI-примеры, Chrome extension (MVP).
-- В работе: деплой и production-полировка.
+## Tech stack
 
-## Быстрый старт (локально)
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| UI | Tailwind CSS 4, shadcn/ui |
+| Database | PostgreSQL, Prisma 7 |
+| Auth | Auth.js (NextAuth v5) |
+| AI | Google Gemini / Gemma in production, Ollama in development |
+| Extension | Chrome Manifest V3 |
 
-**Требования:** Node.js 22+, pnpm, Docker
+## Quick start
+
+You need Node.js 22+, pnpm and Docker.
 
 ```bash
-# 1. Клонировать и установить зависимости
+# 1. Install dependencies
 pnpm install
 
-# 2. Настроить переменные окружения
+# 2. Configure the environment, then set AUTH_SECRET (openssl rand -base64 32)
 cp .env.example .env
-# Заполнить AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET, GEMINI_API_KEY
-# DATABASE_URL и AUTH_SECRET уже заполнены для локальной разработки
 
-# 3. Запустить PostgreSQL в Docker
+# 3. Start PostgreSQL
 docker compose up -d
 
-# 4. Применить миграции БД
-pnpm exec prisma migrate dev
+# 4. Apply migrations and create the demo account
+pnpm db:migrate:deploy
+pnpm db:seed
 
-# 5. Запустить приложение
+# 5. Start the app
 pnpm dev
 ```
 
-Открыть: http://localhost:3000
+Open http://localhost:3000 and click **Try the demo**.
 
-## Настройка Google OAuth
+AI features need a model, see [AI setup](#ai-setup). Everything else works without one.
 
-1. Перейти на [console.cloud.google.com](https://console.cloud.google.com/)
-2. APIs & Services → Credentials → Create OAuth 2.0 Client ID
-3. Authorized redirect URI: `http://localhost:3000/api/auth/callback/google`
-4. Скопировать Client ID и Secret в `.env`
+## Demo account
 
-## Настройка ИИ
+`pnpm db:seed` creates `demo@example.com` with German words, groups and review progress. Running it again resets the account to its initial state.
 
-**Разработка (бесплатно):** Установить [Ollama](https://ollama.com), запустить `ollama pull qwen3:8b`
+- `DEMO_ENABLED="true"` shows the **Try the demo** button. The account has no password and can only be opened with this button.
+- All visitors share the account, so they see each other's changes until the next reset.
+- AI requests from the demo account have a stricter rate limit.
 
-**Продакшн (бесплатно):** Получить ключ на [aistudio.google.com](https://aistudio.google.com/app/apikey), добавить в `GEMINI_API_KEY`
+## AI setup
 
-Если в production недоступны дефолтные модели, зафиксируйте рабочую модель:
+The provider depends on `NODE_ENV`:
 
-```bash
-GEMINI_MODEL="gemini-2.0-flash"
-```
+- **Development**: install [Ollama](https://ollama.com) and run `ollama pull qwen3:8b`.
+- **Production**: create a key in [Google AI Studio](https://aistudio.google.com/app/apikey) and set `GEMINI_API_KEY`.
 
-Либо задайте свой список fallback-моделей:
+In production the app tries several models in order. Override them with one model or your own fallback list:
 
 ```bash
-GEMINI_MODELS="gemini-2.0-flash,gemini-1.5-flash,gemma-3-27b-it"
+GEMINI_MODEL="gemini-2.5-flash"
+GEMINI_MODELS="gemma-3-27b-it,gemini-2.5-flash"
 ```
 
-## Браузерное расширение
+## Google sign-in (optional)
 
-1. Открыть `chrome://extensions/`
-2. Включить "Developer mode"
-3. "Load unpacked" → выбрать папку `extension/`
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create an OAuth 2.0 Client ID.
+2. Add the redirect URI `http://localhost:3000/api/auth/callback/google`.
+3. Set `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED="true"`.
 
-## Деплой (Vercel + Supabase)
+## Browser extension
 
-```bash
-# 1. Создать проект на supabase.com, скопировать DATABASE_URL
-# 2. В Vercel -> Project Settings -> Environment Variables добавить:
-#    DATABASE_URL, AUTH_SECRET, AUTH_URL, AUTH_TRUST_HOST,
-#    GEMINI_API_KEY, NEXT_PUBLIC_AUTH_GOOGLE_ENABLED
-#    (и AUTH_GOOGLE_ID + AUTH_GOOGLE_SECRET, если нужен вход через Google)
-# 3. Build Command уже зафиксирован в vercel.json: pnpm build:vercel
-#    (скрипт применит prisma migrate deploy перед next build)
-# 4. AUTH_URL выставить в URL продакшн-сайта, например:
-#    AUTH_URL="https://vocabulary-ai.vercel.app"
-vercel --prod
+1. Open `chrome://extensions/` and enable **Developer mode**.
+2. Click **Load unpacked** and select the `extension/` folder.
+3. Sign in to the app in the same browser.
+
+The extension talks to `http://localhost:3000`. For a deployed app, change `API_BASE` in `extension/popup.js` and `host_permissions` in `extension/manifest.json`.
+
+## How it works
+
+```
+app/
+  (auth)/         login and registration
+  (dashboard)/    dashboard, words, groups, study sessions
+  api/            REST endpoints: words, groups, cards/review, ai
+components/       UI grouped by feature
+lib/              auth, AI providers, spaced repetition, rate limiting
+prisma/           schema, migrations, demo seed
+extension/        Chrome extension
 ```
 
-Если Google OAuth не нужен, установите `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED="false"` и не задавайте `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`.
+Each word has one card with a review interval and an ease factor. The scheduler is a simplified SM-2:
 
-## Команды
+| Answer | Interval | Ease |
+|---|---|---|
+| Know | × ease | + 0.1 (max 4.0) |
+| Hard | × 0.8 (min 1 day) | − 0.15 (min 1.3) |
+| Again | reset to 1 day | − 0.2 (min 1.3) |
 
-| Команда | Описание |
+"Again" also puts the card back at the end of the current session.
+
+## Deployment (Vercel)
+
+1. Create a PostgreSQL database, for example on Supabase.
+2. Set `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`, `AUTH_TRUST_HOST` and `GEMINI_API_KEY` in the Vercel project. Google and demo variables are optional.
+3. Deploy. `vercel.json` runs `pnpm build:vercel`, which applies migrations before the build.
+4. For the demo, run `pnpm db:seed` against the production database.
+
+The rate limiter keeps its counters in memory, so on serverless hosting each instance counts separately.
+
+## Scripts
+
+| Command | Description |
 |---|---|
-| `pnpm dev` | Запуск в режиме разработки |
-| `pnpm build` | Production сборка |
-| `pnpm build:vercel` | Сборка для Vercel + `prisma migrate deploy` |
-| `pnpm db:migrate:deploy` | Применить миграции в production |
-| `pnpm db:generate` | Сгенерировать Prisma client |
-| `pnpm exec prisma studio` | GUI для базы данных |
-| `pnpm exec prisma migrate dev` | Применить новые миграции |
-| `docker compose up -d` | Запустить PostgreSQL |
-| `docker compose down` | Остановить PostgreSQL |
+| `pnpm dev` | Start the development server |
+| `pnpm build` | Production build |
+| `pnpm build:vercel` | Apply migrations, then build |
+| `pnpm lint` | Run ESLint |
+| `pnpm db:migrate:deploy` | Apply migrations |
+| `pnpm db:seed` | Create or reset the demo account |
+| `pnpm db:generate` | Generate the Prisma client |
