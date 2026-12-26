@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { generateExamplePairs, generateCollocations } from "@/lib/ai"
+import { DEMO_AI_LIMIT, isDemoUser } from "@/lib/demo"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { internalServerError, tooManyRequests, unauthorized, badRequest } from "@/lib/api"
 import { logAiAudit } from "@/lib/audit"
@@ -18,7 +19,10 @@ export async function POST(request: Request) {
     }
     userId = session.user.id
 
-    const rate = checkRateLimit(`ai:examples:${session.user.id}`, { limit: 30, windowMs: 60_000 })
+    const rate = checkRateLimit(
+      `ai:examples:${session.user.id}`,
+      isDemoUser(session.user) ? DEMO_AI_LIMIT : { limit: 30, windowMs: 60_000 }
+    )
     if (!rate.allowed) {
       status = 429
       return tooManyRequests("Too many AI requests. Please try again later.", rate.retryAfterSeconds)

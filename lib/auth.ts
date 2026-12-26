@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials"
 import type { Provider } from "next-auth/providers"
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import { prisma } from "@/lib/prisma"
+import { DEMO_EMAIL, isDemoEnabled } from "@/lib/demo"
 import bcrypt from "bcryptjs"
 
 const googleClientId = process.env.AUTH_GOOGLE_ID
@@ -35,12 +36,23 @@ const providers: Provider[] = [
   }),
 ]
 
+// Passwordless sign-in to the shared demo account (created by prisma/seed.ts)
+if (isDemoEnabled()) {
+  providers.push(
+    Credentials({
+      id: "demo",
+      name: "Demo",
+      credentials: {},
+      authorize: () => prisma.user.findUnique({ where: { email: DEMO_EMAIL } }),
+    })
+  )
+}
+
 if (googleClientId && googleClientSecret) {
   providers.unshift(
     Google({
       clientId: googleClientId,
       clientSecret: googleClientSecret,
-      allowDangerousEmailAccountLinking: true,
     })
   )
 }
