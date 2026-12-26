@@ -1,4 +1,4 @@
-// SM-2 алгоритм для интервального повторения
+// Simplified SM-2 algorithm for spaced repetition
 export type ReviewResult = "know" | "hard" | "again"
 
 export function calculateNextReview(

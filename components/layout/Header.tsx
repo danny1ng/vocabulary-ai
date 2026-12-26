@@ -29,7 +29,7 @@ export async function Header() {
             }}
           >
             <Button variant="outline" size="sm" type="submit" className="h-8 px-3">
-              Выйти
+              Sign out
             </Button>
           </form>
         </div>

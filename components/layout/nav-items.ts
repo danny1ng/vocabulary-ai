@@ -2,7 +2,7 @@ import { BookOpen, FolderOpen, GraduationCap, LayoutDashboard } from "lucide-rea
 
 export const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/words", label: "Слова", icon: BookOpen },
-  { href: "/groups", label: "Группы", icon: FolderOpen },
-  { href: "/study", label: "Учить", icon: GraduationCap },
+  { href: "/words", label: "Words", icon: BookOpen },
+  { href: "/groups", label: "Groups", icon: FolderOpen },
+  { href: "/study", label: "Study", icon: GraduationCap },
 ]

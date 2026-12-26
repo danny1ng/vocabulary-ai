@@ -54,14 +54,14 @@ export function WordList({ words: initial }: { words: Word[] }) {
   }
 
   async function deleteWord(id: string) {
-    if (!confirm("Удалить слово?")) return
+    if (!confirm("Delete this word?")) return
     const res = await fetch(`/api/words/${id}`, { method: "DELETE" })
     if (res.ok) {
       setWords((prev) => prev.filter((w) => w.id !== id))
-      toast.success("Слово удалено")
+      toast.success("Word deleted")
       router.refresh()
     } else {
-      toast.error("Ошибка удаления")
+      toast.error("Failed to delete")
     }
   }
 
@@ -71,25 +71,25 @@ export function WordList({ words: initial }: { words: Word[] }) {
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
           className="pl-9"
-          placeholder="Поиск слова..."
+          placeholder="Search words or translations..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
 
       {filtered.length === 0 && (
-        <p className="text-muted-foreground text-center py-12">Слова не найдены</p>
+        <p className="text-muted-foreground text-center py-12">No words found</p>
       )}
 
       <div className="rounded-md border">
         <table className="w-full table-fixed text-sm">
           <thead className="bg-muted/40">
             <tr className="text-left">
-              <th className="px-3 py-2 font-medium w-[30%] sm:w-[23%]">Слово</th>
-              <th className="px-3 py-2 font-medium w-[46%] sm:w-[33%]">Перевод</th>
-              <th className="hidden sm:table-cell px-3 py-2 font-medium w-[10%]">Язык</th>
-              <th className="hidden sm:table-cell px-3 py-2 font-medium w-[14%]">Статус</th>
-              <th className="px-3 py-2 font-medium w-[14%] sm:w-[12%]">Группы</th>
+              <th className="px-3 py-2 font-medium w-[30%] sm:w-[23%]">Word</th>
+              <th className="px-3 py-2 font-medium w-[46%] sm:w-[33%]">Translation</th>
+              <th className="hidden sm:table-cell px-3 py-2 font-medium w-[10%]">Language</th>
+              <th className="hidden sm:table-cell px-3 py-2 font-medium w-[14%]">Status</th>
+              <th className="px-3 py-2 font-medium w-[14%] sm:w-[12%]">Groups</th>
               <th className="px-3 py-2 font-medium w-[10%] sm:w-[8%] text-right"></th>
             </tr>
           </thead>
@@ -136,7 +136,7 @@ export function WordList({ words: initial }: { words: Word[] }) {
                       size="icon"
                       className="hidden sm:inline-flex"
                       onClick={() => speak(w.word, w.language)}
-                      title="Произношение"
+                      title="Pronounce"
                     >
                       <Volume2 size={16} />
                     </Button>
@@ -149,14 +149,14 @@ export function WordList({ words: initial }: { words: Word[] }) {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                           <Link href={`/words/${w.id}/edit`}>
-                            <Pencil size={14} className="mr-2" /> Редактировать
+                            <Pencil size={14} className="mr-2" /> Edit
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive"
                           onClick={() => deleteWord(w.id)}
                         >
-                          <Trash2 size={14} className="mr-2" /> Удалить
+                          <Trash2 size={14} className="mr-2" /> Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

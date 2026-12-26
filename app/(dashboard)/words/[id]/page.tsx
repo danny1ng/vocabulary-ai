@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Pencil } from "lucide-react"
 import { WordTTS } from "@/components/words/WordTTS"
+import { pluralize } from "@/lib/utils"
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -28,10 +29,10 @@ export default async function WordDetailPage({ params }: Params) {
   if (!word) notFound()
 
   const STATUS_LABELS: Record<string, string> = {
-    NEW: "Новое",
-    LEARNING: "Учу",
-    KNOWN: "Знаю",
-    DIFFICULT: "Сложное",
+    NEW: "New",
+    LEARNING: "Learning",
+    KNOWN: "Known",
+    DIFFICULT: "Difficult",
   }
 
   return (
@@ -51,14 +52,14 @@ export default async function WordDetailPage({ params }: Params) {
         </div>
         <Button asChild variant="outline" size="sm">
           <Link href={`/words/${id}/edit`}>
-            <Pencil size={14} className="mr-2" /> Редактировать
+            <Pencil size={14} className="mr-2" /> Edit
           </Link>
         </Button>
       </div>
 
       {word.translations.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Переводы</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Translations</CardTitle></CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {word.translations.map((t) => (
               <Badge key={t.id} variant="secondary">{t.text}</Badge>
@@ -69,7 +70,7 @@ export default async function WordDetailPage({ params }: Params) {
 
       {word.groups.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Группы</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Groups</CardTitle></CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {word.groups.map(({ group }) => (
               <Link key={group.id} href={`/groups/${group.id}`}>
@@ -82,7 +83,7 @@ export default async function WordDetailPage({ params }: Params) {
 
       {word.examples.length > 0 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Примеры</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Examples</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {word.examples.map((ex) => (
               <div key={ex.id} className="flex items-start gap-2">
@@ -91,7 +92,7 @@ export default async function WordDetailPage({ params }: Params) {
                   <p className="text-sm text-muted-foreground">{ex.translation}</p>
                 </div>
                 <Badge variant="outline" className="text-xs shrink-0">
-                  {ex.source === "AI" ? "ИИ" : "Мой"}
+                  {ex.source === "AI" ? "AI" : "Mine"}
                 </Badge>
               </div>
             ))}
@@ -101,23 +102,23 @@ export default async function WordDetailPage({ params }: Params) {
 
       {word.card && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Статистика карточки</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Card stats</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <p className="text-muted-foreground">Повторений</p>
+              <p className="text-muted-foreground">Reviews</p>
               <p className="font-medium">{word.card.reviewCount}</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Следующий повтор</p>
+              <p className="text-muted-foreground">Next review</p>
               <p className="font-medium">
                 {word.card.nextReviewAt <= new Date()
-                  ? "Сейчас"
-                  : word.card.nextReviewAt.toLocaleDateString("ru")}
+                  ? "Now"
+                  : word.card.nextReviewAt.toLocaleDateString("en")}
               </p>
             </div>
             <div>
-              <p className="text-muted-foreground">Интервал</p>
-              <p className="font-medium">{word.card.interval} дн.</p>
+              <p className="text-muted-foreground">Interval</p>
+              <p className="font-medium">{pluralize(word.card.interval, "day")}</p>
             </div>
           </CardContent>
         </Card>

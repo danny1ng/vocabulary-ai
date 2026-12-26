@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { Button } from "@/components/ui/button"
 import { WordList } from "@/components/words/WordList"
 import { GraduationCap, Pencil } from "lucide-react"
+import { pluralize } from "@/lib/utils"
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -42,17 +43,17 @@ export default async function GroupDetailPage({ params }: Params) {
           {group.description && (
             <p className="text-muted-foreground">{group.description}</p>
           )}
-          <p className="text-sm text-muted-foreground mt-1">{words.length} слов</p>
+          <p className="text-sm text-muted-foreground mt-1">{pluralize(words.length, "word")}</p>
         </div>
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href={`/study?groupId=${group.id}`}>
-              <GraduationCap size={14} className="mr-2" /> Учить
+              <GraduationCap size={14} className="mr-2" /> Study
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link href={`/groups/${id}/edit`}>
-              <Pencil size={14} className="mr-2" /> Редактировать
+              <Pencil size={14} className="mr-2" /> Edit
             </Link>
           </Button>
         </div>

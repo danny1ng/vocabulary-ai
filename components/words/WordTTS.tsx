@@ -11,7 +11,7 @@ export function WordTTS({ word, language }: { word: string; language: string }) 
   }
 
   return (
-    <Button variant="ghost" size="icon" onClick={speak} title="Произношение">
+    <Button variant="ghost" size="icon" onClick={speak} title="Pronounce">
       <Volume2 size={18} />
     </Button>
   )

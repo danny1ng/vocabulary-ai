@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { StudySession } from "@/components/study/StudySession"
 import { parseStudyMode } from "@/lib/study-mode"
+import { pluralize } from "@/lib/utils"
 
 export default async function StudySessionPage({
   searchParams,
@@ -28,7 +29,7 @@ export default async function StudySessionPage({
     orderBy: { card: { nextReviewAt: "asc" } },
   })
 
-  // card всегда присутствует — фильтруем только для TypeScript
+  // card is always present; this filter only narrows the type for TypeScript
   const cardsWithCard = cards.filter((w) => w.card !== null) as (typeof cards[number] & {
     card: NonNullable<(typeof cards[number])["card"]>
   })[]
@@ -38,8 +39,8 @@ export default async function StudySessionPage({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">Карточки</h2>
-        <p className="text-muted-foreground">{cardsWithCard.length} слов для повторения</p>
+        <h2 className="text-2xl font-bold">Flashcards</h2>
+        <p className="text-muted-foreground">{pluralize(cardsWithCard.length, "word")} to review</p>
       </div>
       <StudySession cards={cardsWithCard} mode={studyMode} />
     </div>

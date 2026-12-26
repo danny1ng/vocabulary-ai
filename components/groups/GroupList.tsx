@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { FolderOpen, MoreVertical, Pencil, Trash2 } from "lucide-react"
+import { pluralize } from "@/lib/utils"
 
 type Group = {
   id: string
@@ -21,21 +22,21 @@ export function GroupList({ groups: initial }: { groups: Group[] }) {
   const router = useRouter()
 
   async function deleteGroup(id: string) {
-    if (!confirm("Удалить группу? Слова останутся в словаре.")) return
+    if (!confirm("Delete this group? Its words will stay in your vocabulary.")) return
     const res = await fetch(`/api/groups/${id}`, { method: "DELETE" })
     if (res.ok) {
       setGroups((prev) => prev.filter((g) => g.id !== id))
-      toast.success("Группа удалена")
+      toast.success("Group deleted")
       router.refresh()
     } else {
-      toast.error("Ошибка удаления")
+      toast.error("Failed to delete")
     }
   }
 
   if (groups.length === 0) {
     return (
       <p className="text-muted-foreground text-center py-12">
-        Групп пока нет. Создайте первую!
+        No groups yet. Create your first one!
       </p>
     )
   }
@@ -60,11 +61,11 @@ export function GroupList({ groups: initial }: { groups: Group[] }) {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem asChild>
                   <Link href={`/groups/${g.id}/edit`}>
-                    <Pencil size={14} className="mr-2" /> Редактировать
+                    <Pencil size={14} className="mr-2" /> Edit
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem className="text-destructive" onClick={() => deleteGroup(g.id)}>
-                  <Trash2 size={14} className="mr-2" /> Удалить
+                  <Trash2 size={14} className="mr-2" /> Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -73,7 +74,7 @@ export function GroupList({ groups: initial }: { groups: Group[] }) {
             {g.description && (
               <p className="text-sm text-muted-foreground mb-2">{g.description}</p>
             )}
-            <p className="text-sm font-medium">{g._count.words} слов</p>
+            <p className="text-sm font-medium">{pluralize(g._count.words, "word")}</p>
           </CardContent>
         </Card>
       ))}

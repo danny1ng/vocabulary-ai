@@ -62,7 +62,7 @@ export async function PUT(request: Request, { params }: Params) {
     const nativeLanguage = translations?.[0]?.targetLanguage ?? existing.language
     const normalizedExamples = normalizeExamples(examples, nativeLanguage)
 
-    // Обновляем слово: удаляем старые переводы/группы и создаём новые
+    // Update the word: delete the old translations/groups and create new ones
     const updated = await prisma.word.update({
       where: { id },
       data: {

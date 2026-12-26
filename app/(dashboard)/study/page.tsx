@@ -37,8 +37,8 @@ export default async function StudyPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">Учить</h2>
-        <p className="text-muted-foreground">Выберите группу для повторения</p>
+        <h2 className="text-2xl font-bold">Study</h2>
+        <p className="text-muted-foreground">Choose a group to review</p>
       </div>
 
       <StudyStartPanel totalDue={totalDue} groups={groupsWithCounts} />

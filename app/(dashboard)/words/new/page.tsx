@@ -15,8 +15,8 @@ export default async function NewWordPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">Новое слово</h2>
-        <p className="text-muted-foreground">Добавьте слово в свой словарь</p>
+        <h2 className="text-2xl font-bold">New word</h2>
+        <p className="text-muted-foreground">Add a word to your vocabulary</p>
       </div>
       <WordForm groups={groups} />
     </div>

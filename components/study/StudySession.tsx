@@ -25,9 +25,9 @@ type QueueItem = {
 }
 
 const MODE_BADGES: Record<StudyMode, string> = {
-  forward: "Изучаемый -> Родной",
-  reverse: "Родной -> Изучаемый",
-  mixed: "Смешанный",
+  forward: "Target → Native",
+  reverse: "Native → Target",
+  mixed: "Mixed",
 }
 
 function buildInitialQueue(cards: CardWord[], mode: StudyMode): QueueItem[] {
@@ -100,16 +100,16 @@ export function StudySession({
   if (!currentItem) {
     return (
       <div className="flex flex-col items-center gap-6 py-12">
-        <h3 className="text-2xl font-bold">Сессия завершена!</h3>
+        <h3 className="text-2xl font-bold">Session complete!</h3>
         <div className="flex gap-4 text-sm">
-          <span className="text-green-600 font-medium">Знаю: {stats.know}</span>
-          <span className="text-yellow-600 font-medium">Сложно: {stats.hard}</span>
-          <span className="text-red-600 font-medium">Снова: {stats.again}</span>
+          <span className="text-green-600 font-medium">Known: {stats.know}</span>
+          <span className="text-yellow-600 font-medium">Hard: {stats.hard}</span>
+          <span className="text-red-600 font-medium">Again: {stats.again}</span>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={() => router.push("/study")}>К группам</Button>
+          <Button variant="outline" onClick={() => router.push("/study")}>Back to groups</Button>
           <Button onClick={() => { router.refresh(); router.push("/study/session") }}>
-            <RefreshCw size={14} className="mr-2" /> Ещё раз
+            <RefreshCw size={14} className="mr-2" /> Study again
           </Button>
         </div>
       </div>
@@ -133,7 +133,7 @@ export function StudySession({
         </div>
       </div>
 
-      {/* Карточка */}
+      {/* Card */}
       <Card
         className="cursor-pointer min-h-48 flex items-center justify-center hover:shadow-md transition-shadow"
         onClick={() => setFlipped(true)}
@@ -147,7 +147,7 @@ export function StudySession({
           </div>
 
           {!flipped && (
-            <p className="text-muted-foreground text-sm">Нажмите, чтобы увидеть перевод</p>
+            <p className="text-muted-foreground text-sm">Click to reveal the translation</p>
           )}
 
           {flipped && (
@@ -165,7 +165,7 @@ export function StudySession({
         </CardContent>
       </Card>
 
-      {/* Кнопки ответа */}
+      {/* Answer buttons */}
       {flipped && (
         <div className="grid grid-cols-3 gap-3">
           <Button
@@ -173,28 +173,28 @@ export function StudySession({
             className="border-red-200 text-red-600 hover:bg-red-50"
             onClick={() => answer("again")}
           >
-            <XCircle size={16} className="mr-2" /> Снова
+            <XCircle size={16} className="mr-2" /> Again
           </Button>
           <Button
             variant="outline"
             className="border-yellow-200 text-yellow-600 hover:bg-yellow-50"
             onClick={() => answer("hard")}
           >
-            <Minus size={16} className="mr-2" /> Сложно
+            <Minus size={16} className="mr-2" /> Hard
           </Button>
           <Button
             variant="outline"
             className="border-green-200 text-green-600 hover:bg-green-50"
             onClick={() => answer("know")}
           >
-            <CheckCircle size={16} className="mr-2" /> Знаю
+            <CheckCircle size={16} className="mr-2" /> Know
           </Button>
         </div>
       )}
 
       {!flipped && (
         <Button className="w-full" onClick={() => setFlipped(true)}>
-          Показать ответ
+          Show answer
         </Button>
       )}
     </div>

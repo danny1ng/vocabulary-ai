@@ -12,20 +12,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Languages, Loader2, Plus, Sparkles, X } from "lucide-react"
 
 const LANGUAGES = [
-  { code: "en", label: "Английский" },
-  { code: "ru", label: "Русский" },
-  { code: "de", label: "Немецкий" },
-  { code: "fr", label: "Французский" },
-  { code: "es", label: "Испанский" },
-  { code: "it", label: "Итальянский" },
-  { code: "zh", label: "Китайский" },
-  { code: "ja", label: "Японский" },
-  { code: "uk", label: "Украинский" },
-  { code: "pl", label: "Польский" },
-  { code: "pt", label: "Португальский" },
-  { code: "tr", label: "Турецкий" },
-  { code: "ko", label: "Корейский" },
-  { code: "ar", label: "Арабский" },
+  { code: "en", label: "English" },
+  { code: "ru", label: "Russian" },
+  { code: "de", label: "German" },
+  { code: "fr", label: "French" },
+  { code: "es", label: "Spanish" },
+  { code: "it", label: "Italian" },
+  { code: "zh", label: "Chinese" },
+  { code: "ja", label: "Japanese" },
+  { code: "uk", label: "Ukrainian" },
+  { code: "pl", label: "Polish" },
+  { code: "pt", label: "Portuguese" },
+  { code: "tr", label: "Turkish" },
+  { code: "ko", label: "Korean" },
+  { code: "ar", label: "Arabic" },
 ]
 const LANGUAGE_CODE_SET = new Set(LANGUAGES.map((l) => l.code))
 
@@ -62,8 +62,8 @@ export function WordForm({ groups, initialData }: WordFormProps) {
   const isEdit = !!initialData?.id
 
   const [word, setWord] = useState(initialData?.word ?? "")
-  const [language, setLanguage] = useState(initialData?.language ?? "en")
-  const defaultTargetLang = (initialData?.language ?? "en") === "ru" ? "en" : "ru"
+  const [language, setLanguage] = useState(initialData?.language ?? "de")
+  const defaultTargetLang = (initialData?.language ?? "de") === "en" ? "de" : "en"
   const [nativeLanguage, setNativeLanguage] = useState(
     initialData?.translations?.[0]?.targetLanguage ?? defaultTargetLang
   )
@@ -123,7 +123,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
 
   async function translateWordToNative() {
     if (!word.trim()) {
-      toast.error("Сначала введите слово")
+      toast.error("Enter a word first")
       return
     }
 
@@ -152,7 +152,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       )
     } catch {
       setTranslationAlternatives([])
-      toast.error("Ошибка перевода")
+      toast.error("Translation failed")
     } finally {
       setTranslatingWord(false)
     }
@@ -160,7 +160,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
 
   async function translateNativeToWord() {
     if (!translation.trim()) {
-      toast.error("Сначала введите перевод")
+      toast.error("Enter a translation first")
       return
     }
 
@@ -189,14 +189,14 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       )
     } catch {
       setWordAlternatives([])
-      toast.error("Ошибка перевода")
+      toast.error("Translation failed")
     } finally {
       setTranslatingBack(false)
     }
   }
 
   async function generateAIExamples() {
-    if (!word) { toast.error("Сначала введите слово"); return }
+    if (!word) { toast.error("Enter a word first"); return }
     setAiLoading(true)
     try {
       const res = await fetch("/api/ai/examples", {
@@ -216,7 +216,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       )
       setExamples((prev) => [...prev, ...aiExamples])
     } catch {
-      toast.error("Ошибка генерации примеров")
+      toast.error("Failed to generate examples")
     } finally {
       setAiLoading(false)
     }
@@ -224,7 +224,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!word || !language) { toast.error("Заполните слово и язык"); return }
+    if (!word || !language) { toast.error("Fill in the word and language"); return }
 
     setLoading(true)
     try {
@@ -255,11 +255,11 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       })
 
       if (!res.ok) throw new Error()
-      toast.success(isEdit ? "Слово обновлено" : "Слово добавлено")
+      toast.success(isEdit ? "Word updated" : "Word added")
       router.push("/words")
       router.refresh()
     } catch {
-      toast.error("Ошибка сохранения")
+      toast.error("Failed to save")
     } finally {
       setLoading(false)
     }
@@ -269,7 +269,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
     <form onSubmit={handleSubmit} className="space-y-6 max-w-4xl">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Изучаемый язык</Label>
+          <Label>Target language</Label>
           <Select
             value={language}
             onValueChange={(value) => {
@@ -289,7 +289,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
         </div>
 
         <div className="space-y-2">
-          <Label>Родной язык</Label>
+          <Label>Native language</Label>
           <Select
             value={nativeLanguage}
             onValueChange={(value) => {
@@ -310,12 +310,12 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       </div>
 
       <div className="space-y-2">
-        <Label>Слово на {languageLabel.toLowerCase()}</Label>
+        <Label>Word in {languageLabel}</Label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             value={word}
             onChange={(e) => setWord(e.target.value)}
-            placeholder="Введите слово"
+            placeholder="Enter a word"
             required
           />
           <Button
@@ -330,7 +330,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
             ) : (
               <Languages size={14} className="mr-2" />
             )}
-            Перевести
+            Translate
           </Button>
         </div>
         {wordAlternatives.length > 0 && (
@@ -350,12 +350,12 @@ export function WordForm({ groups, initialData }: WordFormProps) {
       </div>
 
       <div className="space-y-2">
-        <Label>Перевод на {nativeLanguageLabel.toLowerCase()}</Label>
+        <Label>Translation in {nativeLanguageLabel}</Label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             value={translation}
             onChange={(e) => setTranslation(e.target.value)}
-            placeholder="Введите перевод"
+            placeholder="Enter a translation"
           />
           <Button
             type="button"
@@ -369,7 +369,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
             ) : (
               <Languages size={14} className="mr-2" />
             )}
-            Перевести
+            Translate
           </Button>
         </div>
         {translationAlternatives.length > 0 && (
@@ -390,7 +390,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Примеры предложений</Label>
+          <Label>Example sentences</Label>
           <Button
             type="button"
             variant="outline"
@@ -399,7 +399,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
             disabled={aiLoading}
           >
             {aiLoading ? <Loader2 size={14} className="animate-spin mr-1" /> : <Sparkles size={14} className="mr-1" />}
-            Генерировать ИИ
+            Generate with AI
           </Button>
         </div>
         {examples.map((ex, i) => (
@@ -412,7 +412,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
                 }
                 rows={2}
                 className="text-sm"
-                placeholder={`Пример на ${languageLabel.toLowerCase()}`}
+                placeholder={`Example in ${languageLabel}`}
               />
               <Textarea
                 value={ex.translation}
@@ -421,7 +421,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
                 }
                 rows={2}
                 className="text-sm"
-                placeholder={`Перевод на ${nativeLanguageLabel.toLowerCase()}`}
+                placeholder={`Translation in ${nativeLanguageLabel}`}
               />
             </div>
             <Button
@@ -451,13 +451,13 @@ export function WordForm({ groups, initialData }: WordFormProps) {
             ])
           }
         >
-          <Plus size={14} className="mr-1" /> Своё предложение
+          <Plus size={14} className="mr-1" /> Add your own
         </Button>
       </div>
 
       {groups.length > 0 && (
         <div className="space-y-2">
-          <Label>Группы</Label>
+          <Label>Groups</Label>
           <div className="flex flex-wrap gap-2">
             {groups.map((g) => (
               <Badge
@@ -475,7 +475,7 @@ export function WordForm({ groups, initialData }: WordFormProps) {
 
       <Button type="submit" disabled={loading}>
         {loading && <Loader2 size={14} className="animate-spin mr-2" />}
-        {isEdit ? "Сохранить изменения" : "Добавить слово"}
+        {isEdit ? "Save changes" : "Add word"}
       </Button>
     </form>
   )

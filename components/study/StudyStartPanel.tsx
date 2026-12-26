@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { parseStudyMode, type StudyMode } from "@/lib/study-mode"
+import { pluralize } from "@/lib/utils"
 
 type GroupSummary = {
   id: string
@@ -17,9 +18,9 @@ type GroupSummary = {
 }
 
 const MODE_LABELS: Record<StudyMode, string> = {
-  forward: "Изучаемый -> Родной",
-  reverse: "Родной -> Изучаемый",
-  mixed: "Смешанный",
+  forward: "Target → Native",
+  reverse: "Native → Target",
+  mixed: "Mixed",
 }
 
 function buildSessionHref(mode: StudyMode, groupId?: string): string {
@@ -41,7 +42,7 @@ export function StudyStartPanel({
   return (
     <div className="space-y-6">
       <div className="max-w-sm space-y-2">
-        <p className="text-sm font-medium">Режим сессии</p>
+        <p className="text-sm font-medium">Session mode</p>
         <Select value={mode} onValueChange={(value) => setMode(parseStudyMode(value))}>
           <SelectTrigger>
             <SelectValue />
@@ -57,15 +58,15 @@ export function StudyStartPanel({
       <Card className={totalDue > 0 ? "border-primary/50 bg-primary/5" : ""}>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center justify-between">
-            <span>Все слова</span>
-            {totalDue > 0 && <Badge>{totalDue} к повторению</Badge>}
+            <span>All words</span>
+            {totalDue > 0 && <Badge>{totalDue} due</Badge>}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <Button asChild disabled={totalDue === 0}>
             <Link href={allWordsHref}>
               <GraduationCap size={16} className="mr-2" />
-              {totalDue > 0 ? `Начать (${totalDue} слов)` : "Нет слов для повторения"}
+              {totalDue > 0 ? `Start (${pluralize(totalDue, "word")})` : "No words to review"}
             </Link>
           </Button>
         </CardContent>
@@ -81,11 +82,11 @@ export function StudyStartPanel({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground mb-3">{g.totalWords} слов</p>
+              <p className="text-sm text-muted-foreground mb-3">{pluralize(g.totalWords, "word")}</p>
               <Button asChild size="sm" variant="outline" disabled={g.dueCount === 0}>
                 <Link href={buildSessionHref(mode, g.id)}>
                   <GraduationCap size={14} className="mr-2" />
-                  {g.dueCount > 0 ? "Учить" : "Всё повторено"}
+                  {g.dueCount > 0 ? "Study" : "All reviewed"}
                 </Link>
               </Button>
             </CardContent>

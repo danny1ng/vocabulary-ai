@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 
 export const metadata: Metadata = {
   title: "Vocabulary AI",
-  description: "Персональный словарь с ИИ-помощником",
+  description: "Personal vocabulary trainer with an AI assistant",
 };
 
 export default function RootLayout({

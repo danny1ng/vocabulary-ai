@@ -14,7 +14,7 @@ export function MobileMenu() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Открыть меню">
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
           <Menu size={20} />
         </Button>
       </SheetTrigger>

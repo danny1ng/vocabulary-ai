@@ -23,7 +23,7 @@ export function GroupForm({ initialData, onSuccess }: GroupFormProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim()) { toast.error("Введите название группы"); return }
+    if (!name.trim()) { toast.error("Enter a group name"); return }
 
     setLoading(true)
     try {
@@ -35,13 +35,13 @@ export function GroupForm({ initialData, onSuccess }: GroupFormProps) {
         body: JSON.stringify({ name: name.trim(), description: description.trim() || null }),
       })
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(data?.error || "Ошибка сохранения")
-      toast.success(isEdit ? "Группа обновлена" : "Группа создана")
+      if (!res.ok) throw new Error(data?.error || "Failed to save")
+      toast.success(isEdit ? "Group updated" : "Group created")
       onSuccess?.()
       router.push("/groups")
       router.refresh()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Ошибка сохранения")
+      toast.error(error instanceof Error ? error.message : "Failed to save")
     } finally {
       setLoading(false)
     }
@@ -50,21 +50,21 @@ export function GroupForm({ initialData, onSuccess }: GroupFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4 max-w-sm">
       <div className="space-y-2">
-        <Label>Название</Label>
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Например: Животные" required />
+        <Label>Name</Label>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Animals" required />
       </div>
       <div className="space-y-2">
-        <Label>Описание (необязательно)</Label>
+        <Label>Description (optional)</Label>
         <Textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Краткое описание группы"
+          placeholder="Short description of the group"
           rows={2}
         />
       </div>
       <Button type="submit" disabled={loading}>
         {loading && <Loader2 size={14} className="animate-spin mr-2" />}
-        {isEdit ? "Сохранить" : "Создать группу"}
+        {isEdit ? "Save" : "Create group"}
       </Button>
     </form>
   )

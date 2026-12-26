@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { Button } from "@/components/ui/button"
 import { WordList } from "@/components/words/WordList"
 import { Plus } from "lucide-react"
+import { pluralize } from "@/lib/utils"
 
 type SearchParams = Promise<{ groupId?: string }>
 
@@ -38,21 +39,21 @@ export default async function WordsPage({ searchParams }: { searchParams: Search
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Слова</h2>
+          <h2 className="text-2xl font-bold">Words</h2>
           <p className="text-muted-foreground">
-            {words.length} слов{activeGroupName ? ` в группе «${activeGroupName}»` : " в словаре"}
+            {pluralize(words.length, "word")}{activeGroupName ? ` in “${activeGroupName}”` : " in your vocabulary"}
           </p>
         </div>
         <Button asChild>
           <Link href="/words/new">
-            <Plus size={16} className="mr-2" /> Добавить слово
+            <Plus size={16} className="mr-2" /> Add word
           </Link>
         </Button>
       </div>
       {groups.length > 0 && (
         <div className="flex flex-wrap gap-2">
           <Button asChild variant={groupId ? "outline" : "default"} size="sm">
-            <Link href="/words">Все группы</Link>
+            <Link href="/words">All groups</Link>
           </Button>
           {groups.map((group) => (
             <Button

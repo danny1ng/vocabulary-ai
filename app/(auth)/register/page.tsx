@@ -29,7 +29,7 @@ export default function RegisterPage() {
     const data = await res.json()
 
     if (!res.ok) {
-      setError(data.error || "Ошибка регистрации")
+      setError(data.error || "Registration failed")
       setLoading(false)
       return
     }
@@ -42,16 +42,16 @@ export default function RegisterPage() {
       <Card className="w-80">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Vocabulary AI</CardTitle>
-          <CardDescription>Создайте аккаунт</CardDescription>
+          <CardDescription>Create an account</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor="name">Имя (необязательно)</Label>
+              <Label htmlFor="name">Name (optional)</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="Ваше имя"
+                placeholder="Your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -68,11 +68,11 @@ export default function RegisterPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="password">Пароль</Label>
+              <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
                 type="password"
-                placeholder="Минимум 6 символов"
+                placeholder="At least 6 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -80,14 +80,14 @@ export default function RegisterPage() {
             </div>
             {error && <p className="text-sm text-red-500">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Регистрация..." : "Зарегистрироваться"}
+              {loading ? "Signing up..." : "Sign up"}
             </Button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground">
-            Уже есть аккаунт?{" "}
+            Already have an account?{" "}
             <Link href="/login" className="underline underline-offset-4 hover:text-primary">
-              Войти
+              Sign in
             </Link>
           </p>
         </CardContent>

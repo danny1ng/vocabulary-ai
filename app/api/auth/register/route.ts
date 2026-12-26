@@ -8,16 +8,16 @@ export async function POST(req: Request) {
     const { name, email, password } = await req.json()
 
     if (!email || !password) {
-      return badRequest("Email и пароль обязательны")
+      return badRequest("Email and password are required")
     }
 
     if (password.length < 6) {
-      return badRequest("Пароль минимум 6 символов")
+      return badRequest("Password must be at least 6 characters")
     }
 
     const existing = await prisma.user.findUnique({ where: { email } })
     if (existing) {
-      return conflict("Пользователь с таким email уже существует")
+      return conflict("A user with this email already exists")
     }
 
     const hashed = await bcrypt.hash(password, 10)
